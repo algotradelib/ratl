@@ -1,2 +1,4 @@
+// Skeleton - will remove later
+
 #include <Rcpp.h>
-using namespace Rcpp;
+#include <algotradelib/core>

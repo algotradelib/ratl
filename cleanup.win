@@ -1,0 +1,6 @@
+#!/bin/sh
+# Copies the library's headers from the submodule; a built package has the copy only.
+if [ -d inst/include/upstream/include/algotradelib ]; then
+  rm -rf inst/include/algotradelib
+  cp -R inst/include/upstream/include/algotradelib inst/include/algotradelib
+fi
