@@ -9,6 +9,7 @@ Description: Write a trading strategy in R, backtest it on historical bars, and
     the fills and the costs run in the 'algotradelib' C++ library
     <https://github.com/algotradelib/algotradelib>.
 License: MIT + file LICENSE
+SystemRequirements: GNU make, OpenSSL (>= 3.0)
 Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Finds OpenSSL 3.0 or later and writes src/Makevars; OPENSSL_CFLAGS and OPENSSL_LIBS name another copy.
+PKG_CONFIG=${PKG_CONFIG:-pkg-config}
+if [ -z "$OPENSSL_CFLAGS$OPENSSL_LIBS" ] && $PKG_CONFIG --exists openssl 2>/dev/null; then
+  OPENSSL_CFLAGS=$($PKG_CONFIG --cflags openssl)
+  OPENSSL_LIBS=$($PKG_CONFIG --libs openssl)
+fi
+OPENSSL_LIBS=${OPENSSL_LIBS:--lssl -lcrypto}
+CXX=$("$R_HOME/bin/R" CMD config CXX)
+CPPFLAGS=$("$R_HOME/bin/R" CMD config CPPFLAGS)
+if ! $CXX $CPPFLAGS $OPENSSL_CFLAGS -E tools/openssl.cpp >/dev/null; then
+  echo "ratl needs OpenSSL 3.0 or later: install libssl-dev (Debian, Ubuntu), openssl-devel (Fedora) or openssl@3 (Homebrew)," >&2
+  echo "or set OPENSSL_CFLAGS and OPENSSL_LIBS." >&2
+  exit 1
+fi
+sed -e "s|@cflags@|$OPENSSL_CFLAGS|" -e "s|@libs@|$OPENSSL_LIBS|" src/Makevars.in >src/Makevars

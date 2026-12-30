@@ -4,3 +4,5 @@ if [ -d inst/include/upstream/include/algotradelib ]; then
   rm -rf inst/include/algotradelib
   cp -R inst/include/upstream/include/algotradelib inst/include/algotradelib
 fi
+# configure writes it for each machine.
+rm -f src/Makevars
