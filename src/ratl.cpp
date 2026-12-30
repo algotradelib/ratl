@@ -1,4 +1,5 @@
 // Skeleton - will remove later
 
-#include <Rcpp.h>
+#include <ratl.h>
+
 #include <algotradelib/core>
