@@ -8,3 +8,5 @@
 ^inst/include/upstream/
 ^cleanup$
 ^cleanup\.win$
+^\.clang-format$
+^\.clang-format-ignore$

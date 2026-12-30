@@ -1,0 +1,4 @@
+# Generated, copied by cleanup, and the submodule.
+src/RcppExports.cpp
+inst/include/algotradelib/**
+inst/include/upstream/**
