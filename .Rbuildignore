@@ -5,8 +5,6 @@
 ^README\.Rmd$
 ^[.]?air[.]toml$
 ^\.vscode$
-^inst/include/upstream/
-^cleanup$
-^cleanup\.win$
+^inst/include/upstream/(?!include(/|$))
 ^\.clang-format$
 ^\.clang-format-ignore$

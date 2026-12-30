@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copies the library's headers from the submodule; a built package has the copy only.
+# Copies the library's headers from the submodule; .Rinstignore leaves the submodule out of the installed package.
 if [ -d inst/include/upstream/include/algotradelib ]; then
   rm -rf inst/include/algotradelib
   cp -R inst/include/upstream/include/algotradelib inst/include/algotradelib

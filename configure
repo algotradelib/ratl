@@ -8,7 +8,7 @@ fi
 OPENSSL_LIBS=${OPENSSL_LIBS:--lssl -lcrypto}
 CXX=$("$R_HOME/bin/R" CMD config CXX)
 CPPFLAGS=$("$R_HOME/bin/R" CMD config CPPFLAGS)
-if ! $CXX $CPPFLAGS $OPENSSL_CFLAGS -E tools/openssl.cpp >/dev/null; then
+if ! $CXX $OPENSSL_CFLAGS $CPPFLAGS -E tools/openssl.cpp >/dev/null; then
   echo "ratl needs OpenSSL 3.0 or later: install libssl-dev (Debian, Ubuntu), openssl-devel (Fedora) or openssl@3 (Homebrew)," >&2
   echo "or set OPENSSL_CFLAGS and OPENSSL_LIBS." >&2
   exit 1
