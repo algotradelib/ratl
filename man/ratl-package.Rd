@@ -4,11 +4,11 @@
 \name{ratl-package}
 \alias{ratl}
 \alias{ratl-package}
-\title{ratl: What the Package Does (One Line, Title Case)}
+\title{ratl: Algorithmic Trading with 'algotradelib'}
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-What the package does (one paragraph).
+Write a trading strategy in R, backtest it on historical bars, and run the same strategy on a mock broker or live. The replay, the trading loop, the fills and the costs run in the 'algotradelib' C++ library \url{https://github.com/algotradelib/algotradelib}.
 }
 \author{
 \strong{Maintainer}: Young Geun Kim \email{ygeunkimstat@gmail.com} [copyright holder]

@@ -1,10 +1,13 @@
 Package: ratl
-Title: What the Package Does (One Line, Title Case)
+Title: Algorithmic Trading with 'algotradelib'
 Version: 0.0.0.9000
 Authors@R: c(
     person("Young Geun", "Kim", , "ygeunkimstat@gmail.com", role = c("aut", "cre", "cph"))
   )
-Description: What the package does (one paragraph).
+Description: Write a trading strategy in R, backtest it on historical bars, and
+    run the same strategy on a mock broker or live. The replay, the trading loop,
+    the fills and the costs run in the 'algotradelib' C++ library
+    <https://github.com/algotradelib/algotradelib>.
 License: MIT + file LICENSE
 Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
