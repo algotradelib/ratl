@@ -1,0 +1,3 @@
+[submodule "inst/include/upstream"]
+	path = inst/include/upstream
+	url = https://github.com/algotradelib/algotradelib.git
