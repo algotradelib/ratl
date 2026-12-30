@@ -6,6 +6,8 @@
 <!-- badges: start -->
 
 [![R-CMD-check](https://github.com/algotradelib/ratl/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/algotradelib/ratl/actions/workflows/R-CMD-check.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/algotradelib/ratl/graph/badge.svg)](https://app.codecov.io/gh/algotradelib/ratl)
 <!-- badges: end -->
 
 Write a trading strategy in R, backtest it on historical bars, and run
