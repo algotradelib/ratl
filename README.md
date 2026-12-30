@@ -5,6 +5,7 @@
 
 <!-- badges: start -->
 
+[![R-CMD-check](https://github.com/algotradelib/ratl/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/algotradelib/ratl/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 Write a trading strategy in R, backtest it on historical bars, and run
