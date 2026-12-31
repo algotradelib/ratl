@@ -2,15 +2,21 @@
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
 on:
   workflow_dispatch:
-  # Uncomment when public repo
-  # push:
-  #   branches: [main, master, 'hotfix/*', 'release/*', develop]
-  #   paths:
-  #     - 'R/**'
-  #     - 'src/**'
-  #     - 'inst/**'
-  #     - 'tests/**'
-  #     - '.github/workflows/R-CMD-check.yaml'
+  push:
+    branches: [main, master, 'hotfix/*', 'release/*', develop]
+    paths:
+      - 'R/**'
+      - 'src/**'
+      - 'inst/**'
+      - 'tests/**'
+      - 'man/**'
+      - 'vignettes/**'
+      - 'tools/**'
+      - 'configure'
+      - 'cleanup*'
+      - 'DESCRIPTION'
+      - 'NAMESPACE'
+      - '.github/workflows/R-CMD-check.yaml'
   pull_request:
     branches: [main, master, develop]
     paths:
@@ -18,6 +24,13 @@ on:
       - 'src/**'
       - 'inst/**'
       - 'tests/**'
+      - 'man/**'
+      - 'vignettes/**'
+      - 'tools/**'
+      - 'configure'
+      - 'cleanup*'
+      - 'DESCRIPTION'
+      - 'NAMESPACE'
       - '.github/workflows/R-CMD-check.yaml'
 
 name: R-CMD-check.yaml
@@ -43,7 +56,7 @@ jobs:
           - {os: ubuntu-latest,   r: 'release'}
           - {os: ubuntu-latest,   r: 'oldrel-1'}
           - {os: ubuntu-latest,   r: 'oldrel-2'}
-          # oldrel-3?
+          - {os: ubuntu-latest,   r: 'oldrel-3'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -51,6 +64,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          submodules: true
 
       - uses: r-lib/actions/setup-pandoc@v2
 
@@ -61,10 +76,11 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          # BH 1.93.0-1 does not compile with GCC on Linux; remove when CRAN has a newer one.
+          extra-packages: |
+            any::rcmdcheck
+            url::https://cran.r-project.org/src/contrib/Archive/BH/BH_1.90.0-1.tar.gz
           needs: check
-      
-# OpenSSL step?
 
       - uses: r-lib/actions/check-r-package@v2
         with:
