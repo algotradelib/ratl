@@ -55,20 +55,19 @@
 #' hold <- strategy("Hold", on_bar = function(ctx, bar) ctx$target(bar$symbol, 10))
 strategy <- function(name, ...) {
   check_string(name, "name")
-  env <- parent.frame()
-  new_strategy(name, list(...), env)
+  new_generator("strategy", name, list(...), parent.frame())
 }
 
 #' @importFrom R6 R6Class
-new_strategy <- function(name, methods, env) {
-  check_methods(methods)
+new_generator <- function(kind, name, methods, env, fields = list()) {
+  check_methods(methods, kind)
   generator <- R6Class(
     name,
-    public = methods,
+    public = c(fields, methods),
     lock_objects = FALSE,
     parent_env = env
   )
-  structure(function(...) generator$new(...), class = "ratl_strategy")
+  structure(function(...) generator$new(...), class = paste0("ratl_", kind))
 }
 
 #' @export
@@ -76,20 +75,23 @@ new_strategy <- function(name, methods, env) {
   made <- environment(x)
   methods <- made$methods
   methods[[name]] <- value
-  new_strategy(made$name, methods, made$env)
+  new_generator(made$kind, made$name, methods, made$env, made$fields)
 }
 
 handler_names <- c("on_start", "on_bar", "on_bars", "on_stop")
 
-check_methods <- function(methods) {
+check_methods <- function(methods, kind = "strategy") {
   names <- names(methods)
   if (length(methods) > 0 && (is.null(names) || !all(nzchar(names)))) {
-    stop("a strategy's methods are named", call. = FALSE)
+    stop("a ", kind, "'s methods are named", call. = FALSE)
   }
   for (name in names) {
     if (!is.function(methods[[name]])) {
       stop("`", name, "` is a function", call. = FALSE)
     }
+  }
+  if (kind != "strategy") {
+    return()
   }
   unknown <- setdiff(grep("^on_", names, value = TRUE), handler_names)
   if (length(unknown) > 0) {

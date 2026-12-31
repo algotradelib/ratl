@@ -14,14 +14,12 @@ namespace {
 
 } // namespace
 #else
-#include <ratl/arrays.hpp>
 #include <ratl/brokers.hpp>
+#include <ratl/steps.hpp>
 
 // src/trade.cpp compiles its source.
 #include <boost/json.hpp>
 
-#include <cstddef>
-#include <limits>
 #include <optional>
 #include <stdexcept>
 #endif
@@ -35,30 +33,8 @@ Rcpp::List trade_broker(
 #if defined(_WIN32)
   not_available();
 #else
-  constexpr int most = std::numeric_limits<int>::max();
-  ratl::BrokerRun asked;
+  auto asked = ratl::broker_run(env, symbols, interval, journal, warmup, amounts, max_orders_per_minute, lock_folder);
   asked.broker = broker;
-  asked.interval = interval;
-  asked.journal = journal;
-  if (env.isNotNull()) {
-    asked.env = Rcpp::as<std::string>(env.get());
-  }
-  asked.symbols = symbols;
-  asked.warmup = static_cast<int>(ratl::whole_of(warmup, "warmup", most));
-  if (amounts.size() > 0) {
-    const std::vector<std::string> names = amounts.names();
-    for (std::size_t i = 0; i < names.size(); ++i) {
-      asked.amounts[names[i]] = Rcpp::as<std::string>(amounts[i]);
-    }
-  }
-  if (!Rf_isNull(max_orders_per_minute)) {
-    const auto orders = ratl::whole_of(max_orders_per_minute, "max_orders_per_minute", most);
-    if (orders < 0) {
-      throw std::invalid_argument("max_orders_per_minute is 0 or more");
-    }
-    asked.max_orders_per_minute = static_cast<std::size_t>(orders);
-  }
-  asked.lock_folder = lock_folder;
   const auto kept = ratl::with_places(strategy);
   return ratl::to_list(ratl::trade_at_broker(kept, asked));
 #endif

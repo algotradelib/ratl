@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ratl/arrays.hpp>
 #include <ratl/live.hpp>
 
 #include <algotradelib/broker>
@@ -20,6 +21,7 @@
 #include <exception>
 #include <filesystem>
 #include <functional>
+#include <limits>
 #include <map>
 #include <optional>
 #include <ratio>
@@ -55,6 +57,38 @@ struct BrokerRun {
     return found != amounts.end() ? std::optional(found->second) : std::nullopt;
   }
 };
+
+/** @brief `BrokerRun` from what R's `trade()` gives, but for `broker`; NULL and an empty list are none. */
+inline BrokerRun broker_run(
+  const Rcpp::Nullable<std::string>& env, const std::vector<std::string>& symbols, const std::string& interval,
+  const std::string& journal, SEXP warmup, const Rcpp::List& amounts, SEXP max_orders_per_minute,
+  const std::string& lock_folder
+) {
+  constexpr int most = std::numeric_limits<int>::max();
+  BrokerRun asked;
+  asked.interval = interval;
+  asked.journal = journal;
+  if (env.isNotNull()) {
+    asked.env = Rcpp::as<std::string>(env.get());
+  }
+  asked.symbols = symbols;
+  asked.warmup = static_cast<int>(whole_of(warmup, "warmup", most));
+  if (amounts.size() > 0) {
+    const std::vector<std::string> names = amounts.names();
+    for (std::size_t i = 0; i < names.size(); ++i) {
+      asked.amounts[names[i]] = Rcpp::as<std::string>(amounts[i]);
+    }
+  }
+  if (!Rf_isNull(max_orders_per_minute)) {
+    const auto orders = whole_of(max_orders_per_minute, "max_orders_per_minute", most);
+    if (orders < 0) {
+      throw std::invalid_argument("max_orders_per_minute is 0 or more");
+    }
+    asked.max_orders_per_minute = static_cast<std::size_t>(orders);
+  }
+  asked.lock_folder = lock_folder;
+  return asked;
+}
 
 /** @brief The run's limits; where the broker states no buying power, `cash` bounds the run's buys. */
 inline atl::strategy::RiskLimits limits_of(const BrokerRun& asked, bool states_buying_power, atl::Currency currency) {
