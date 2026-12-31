@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ratl/adapters.hpp>
+#include <ratl/arrays.hpp>
 #include <ratl/fills.hpp>
 #include <ratl/series.hpp>
 
@@ -14,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -35,25 +37,105 @@ inline constexpr std::chrono::hours SETTLE_WITHIN{24};
 /** How often a wait looks for Ctrl-C, in real time. */
 inline constexpr std::chrono::milliseconds INTERRUPT_EVERY{100};
 
+/** Writes a line on stderr. A condition from writing it would jump over the run; none leaves R_ToplevelExec(). */
+inline void print_stderr(const std::string& line) {
+  const auto print = [](void* text) {
+    REprintf("ratl: %s\n", static_cast<const char*>(text));
+  };
+  R_ToplevelExec(print, const_cast<char*>(line.c_str()));
+}
+
+/** Notes a wait before a read before the run is tried again. */
+inline void note_start_wait(const std::string& what, const atl::live::StartWait& wait) {
+  const auto why = wait.kind_ == atl::live::StartRead::TOKEN ? "the broker's one access token a minute" : "its rate";
+  print_stderr(what + " was refused for " + why + "; reading again in " + std::to_string(wait.wait_.count()) + " s");
+}
+
+/** Another's order resting on a run's symbol when it ended. */
+struct OpenOrder {
+  std::string symbol, side, order_id;
+  atl::Decimal64 quantity;
+  std::optional<atl::Decimal64> limit;
+};
+
 /** What a run left, in plain types for the R side. */
 struct TradeResult {
   std::string ending;
+  bool market_read{false}; // the orders, fills, cash and positions: the mock market's
   std::vector<std::int64_t> order_time, fill_time;
   std::vector<std::string> order_symbol, order_side, order_id, order_status;
   std::vector<std::string> fill_symbol, fill_side, fill_order_id;
   std::vector<double> order_quantity, fill_quantity, fill_price, fill_commission, fill_tax;
   std::size_t refused{0};
-  std::optional<double> cash;
+  std::optional<double> cash; // a broker's only with a run budget
   std::vector<std::pair<std::string, double>> positions;
+  std::vector<OpenOrder> open_orders;
 };
 
-/** The first R error, interrupt or other jump of a run, which withdraws it. */
+/** The result as `TradeResult`'s fields; NULL where no market was read. */
+inline Rcpp::List to_list(const TradeResult& r) {
+  using Rcpp::_;
+  Rcpp::List d;
+  d["ending"] = r.ending;
+  d["fills"] = R_NilValue;
+  d["orders"] = R_NilValue;
+  d["refused"] = r.refused;
+  d["cash"] = R_NilValue;
+  d["positions"] = R_NilValue;
+  if (r.cash) {
+    d["cash"] = *r.cash;
+  }
+  if (r.market_read) {
+    d["fills"] = Rcpp::DataFrame::create(
+      _["time"] = times(r.fill_time), _["symbol"] = r.fill_symbol, _["side"] = r.fill_side,
+      _["order_id"] = r.fill_order_id, _["quantity"] = array(r.fill_quantity), _["price"] = array(r.fill_price),
+      _["commission"] = array(r.fill_commission), _["tax"] = array(r.fill_tax)
+    );
+    d["orders"] = Rcpp::DataFrame::create(
+      _["time"] = times(r.order_time), _["symbol"] = r.order_symbol, _["side"] = r.order_side,
+      _["order_id"] = r.order_id, _["quantity"] = array(r.order_quantity), _["status"] = r.order_status
+    );
+    std::vector<std::string> symbols;
+    std::vector<double> held;
+    for (const auto& [symbol, quantity] : r.positions) {
+      symbols.push_back(symbol);
+      held.push_back(quantity);
+    }
+    Rcpp::NumericVector positions = array(held);
+    positions.names() = Rcpp::wrap(symbols);
+    d["positions"] = positions;
+  }
+  std::vector<std::string> symbol, side, order_id;
+  std::vector<double> quantity, limit;
+  for (const auto& order : r.open_orders) {
+    symbol.push_back(order.symbol);
+    side.push_back(order.side);
+    order_id.push_back(order.order_id);
+    quantity.push_back(to_double(order.quantity));
+    limit.push_back(order.limit ? to_double(*order.limit) : NA_REAL);
+  }
+  d["open_orders"] = Rcpp::DataFrame::create(
+    _["symbol"] = symbol, _["side"] = side, _["order_id"] = order_id, _["quantity"] = quantity, _["limit"] = limit
+  );
+  return d;
+}
+
+/** The first R error, interrupt or other jump of a run, which withdraws it; at a broker Ctrl-C is the normal stop. */
 class Failure {
 public:
-  explicit Failure(atl::runner::StopSource& stop) : stop_(&stop) {}
+  /** @param poll At a broker, `Handlers::poll`; none on the mock. */
+  explicit Failure(atl::runner::StopSource& stop, SEXP poll = R_NilValue) : stop_(&stop), poll_(poll) {}
+
+  bool at_broker() const noexcept {
+    return poll_ != R_NilValue;
+  }
 
   bool raised() const noexcept {
     return error_ != nullptr;
+  }
+
+  bool interrupted() const noexcept {
+    return interrupted_;
   }
 
   void request_stop() noexcept {
@@ -67,29 +149,46 @@ public:
     }
   }
 
-  /** Looks for Ctrl-C and keeps it. */
+  /** Whether a handler's answer ends the run: R's `at_broker()` gives NULL unless it failed or met Ctrl-C. */
+  bool ended_by(SEXP answer) noexcept {
+    if (!at_broker() || answer == R_NilValue) {
+      return false;
+    }
+    interrupted_ = true;
+    request_stop();
+    return true;
+  }
+
+  /** Looks for Ctrl-C and keeps it, until the run is ending. */
   void check_signals() {
+    if (raised() || interrupted()) {
+      return;
+    }
     try {
-      Rcpp::checkUserInterrupt();
+      if (at_broker()) {
+        ended_by(Rcpp::Rcpp_fast_eval(poll_, R_GlobalEnv));
+      } else {
+        Rcpp::checkUserInterrupt();
+      }
     } catch (const Rcpp::internal::InterruptedException&) {
+      keep(std::current_exception());
+    } catch (const Rcpp::LongjumpException&) {
       keep(std::current_exception());
     }
   }
 
   [[noreturn]] void raise(const std::string& note) {
     if (!note.empty()) {
-      // A condition here would replace the error in the caller's handler; none leaves R_ToplevelExec().
-      const auto print = [](void* text) {
-        REprintf("ratl: %s\n", static_cast<const char*>(text));
-      };
-      R_ToplevelExec(print, const_cast<char*>(note.c_str()));
+      print_stderr(note);
     }
     std::rethrow_exception(error_);
   }
 
 private:
   atl::runner::StopSource* stop_;
+  SEXP poll_;
   std::exception_ptr error_;
+  bool interrupted_{false};
 };
 
 /** Prices each target as a limit `offset` from its symbol's last close, on the instrument's grid, as atls does. */
@@ -203,26 +302,31 @@ struct LiveLifecycle {
   template <class Ctx>
   void on_start(Ctx& ctx) {
     call(ctx, [&](auto& deferred) {
-      adapter.on_start(deferred);
+      return adapter.on_start(deferred);
     });
   }
 
   template <class Ctx>
   void on_stop(Ctx& ctx) {
     call(ctx, [&](auto& deferred) {
-      adapter.on_stop(deferred);
+      return adapter.on_stop(deferred);
     });
   }
 
 protected:
   template <class Ctx, class Handler>
   void call(Ctx& ctx, Handler handler, bool sends = true) {
-    if (failure->raised()) {
+    if (failure->at_broker()) {
+      failure->check_signals();
+    }
+    if (failure->raised() || failure->interrupted()) {
       return;
     }
     DeferredContext<Ctx> deferred{ctx, {}};
     try {
-      handler(deferred);
+      if (failure->ended_by(handler(deferred))) {
+        return;
+      }
     } catch (const Rcpp::LongjumpException&) {
       failure->keep(std::current_exception());
       return;
@@ -250,7 +354,7 @@ struct LiveOnBar : LiveLifecycle<ROnBar> {
   void on_bar(Ctx& ctx, const atl::strategy::BarEvent& event) {
     pricing->saw(event);
     const auto handler = [&](auto& deferred) {
-      adapter.on_bar(deferred, event);
+      return adapter.on_bar(deferred, event);
     };
     call(ctx, handler, first_trading_end <= event.period_end_);
   }
@@ -263,7 +367,7 @@ struct LiveOnBars : LiveLifecycle<ROnBars> {
       pricing->saw(bar);
     }
     const auto handler = [&](auto& deferred) {
-      adapter.on_bars(deferred, slice);
+      return adapter.on_bars(deferred, slice);
     };
     call(ctx, handler, first_trading_end <= slice.period_end_);
   }
@@ -354,6 +458,7 @@ inline const char* order_status_text(atl::OrderStatus status) {
 
 inline TradeResult trade_result_of(const atl::mock::Market& market, std::string ending, std::size_t refused) {
   TradeResult out;
+  out.market_read = true;
   out.ending = std::move(ending);
   out.refused = refused;
   for (const auto& order : market.order_history({}).orders_) {
@@ -388,35 +493,110 @@ inline TradeResult trade_result_of(const atl::mock::Market& market, std::string 
   return out;
 }
 
+/** A run's hooks: reference reads tried again, the cancels refused as another's at the stop, and the run's cash. */
+template <class Others>
+struct RunHooks : atl::live::RunHooks {
+  Failure& failure;
+  atl::live::StartBudget* budget; // none: one read
+  Others& refused_as_others;
+  std::optional<double>& cash;
+  std::string& interrupted_at; // the symbol whose reference read was stopped
+  std::string& owed; // the orders owed at the end
+
+  template <class Market, class Clock>
+  auto reference(Market& market, const atl::InstrumentId& id, Clock& clock) {
+    const auto read = [&market, &id] {
+      return market.instrument(id);
+    };
+    if (budget == nullptr) {
+      return read();
+    }
+    const auto note = [&id](const atl::live::StartWait& wait) {
+      note_start_wait("reference data for " + id.symbol_, wait);
+    };
+    const auto stopped = [this] {
+      return failure.interrupted() || failure.raised();
+    };
+    auto answer = atl::live::read_at_start(read, clock, note, *budget, atl::live::StartRetries{}, stopped);
+    if (answer.refused_ == atl::live::StartRead::INTERRUPTED) {
+      interrupted_at = id.symbol_;
+    }
+    return std::move(answer.answer_);
+  }
+
+  template <class Runner>
+  std::size_t others(Runner& runner) {
+    return refused_as_others(runner);
+  }
+
+  template <class Runner>
+  void ended(Runner& runner, const atl::live::RunResult&) {
+    if (const auto booked = runner.run_cash()) {
+      cash = to_double(booked->amount_);
+    }
+    for (const auto& one : runner.obligations()) {
+      owed += std::string(owed.empty() ? "" : ", ") + side_text(one.side_) + " " + one.quantity_.str() + " " +
+        one.instrument_.symbol_ +
+        (one.order_id_.empty() ? " (journal id " + one.journal_id_ : " (order id " + one.order_id_) + ")";
+    }
+  }
+};
+
 /** How `trade_live` ended. */
 struct LiveEnd {
   std::string ending;
   std::size_t refused{0};
+  std::optional<double> cash; // a budgeted run's, as last booked
 };
+
+/** The loop's note on a final phase it could not establish, or "". */
+inline std::string phase_note_in(const atl::runner::LoopReport& report) {
+  for (const auto& note : report.notes_) {
+    if (note.rfind("the market phase ", 0) == 0) {
+      return note;
+    }
+  }
+  return "";
+}
 
 /**
  * Runs `live::trade`: a stop withdraws the run's orders, and the run confirms them.
+ * @param market_budget The market session's start waits; none: a reference is read once.
+ * @param others Called with the runner at the stop: how many cancels were refused as another's.
  * @param left Text for an unclean ending's message: what the run left.
+ * @param phase_note Whether to write the loop's final-phase note on stderr; none: never.
  * @throws What stopped the strategy, or for an unclean ending.
  */
-template <class Session, class Market, class Clock, class Rests, class Left>
+template <class Session, class Market, class Clock, class Others, class Rests, class Left>
 LiveEnd trade_live(
   Handlers& handlers, Failure& failure, TargetPricing& pricing, TimePoint first_trading_end, Session& session,
   Market& market, atl::runner::FileJournal& journal, const atl::live::RunSettings& run, atl::runner::StopSource& stop,
-  Clock clock, Rests nothing_rests, const std::string& what, Left left
+  Clock clock, atl::live::StartBudget* market_budget, Others others, Rests nothing_rests, const std::string& what,
+  Left left, const std::function<bool()>& phase_note = {}
 ) {
   LiveEnd out;
   std::string unclean;
+  std::string note;
+  std::string interrupted_at;
+  std::string owed;
   const auto steps = [&](auto adapter) {
-    return atl::live::trade(session, market, journal, std::move(adapter), run, stop, clock, nothing_rests);
+    RunHooks<Others> hooks{{}, failure, market_budget, others, out.cash, interrupted_at, owed};
+    return atl::live::trade(session, market, journal, std::move(adapter), run, stop, clock, nothing_rests, hooks);
   };
   try {
     auto result = handlers.takes_bar() ?
       steps(LiveOnBar{{ROnBar{{&handlers}}, &failure, &pricing, first_trading_end}}) :
       steps(LiveOnBars{{ROnBars{{&handlers}}, &failure, &pricing, first_trading_end}});
+    // Stopped while a reference read waited: the normal stop, unless recovery left an order owed.
+    if (!interrupted_at.empty() && failure.interrupted()) {
+      result.end_ = owed.empty() ? atl::live::RunEnd::CLEAN : atl::live::RunEnd::OWED_AT_END;
+      result.detail_ = "stopped while reference data for " + interrupted_at + " waited to be read again" +
+        (owed.empty() ? "" : "; owed: " + owed);
+    }
     out.ending = ending_text(result);
     if (const auto& report = result.report_) {
       out.refused = refused_in(*report);
+      note = phase_note_in(*report);
     }
     if (result.end_ != atl::live::RunEnd::CLEAN) {
       unclean = out.ending;
@@ -425,6 +605,9 @@ LiveEnd trade_live(
     unclean = error.what();
   } catch (...) {
     unclean = "an unknown error";
+  }
+  if (!note.empty() && phase_note && phase_note()) {
+    print_stderr(note);
   }
   if (!unclean.empty()) {
     unclean = what + " did not end cleanly: " + unclean + left();
@@ -507,7 +690,10 @@ inline TradeResult trade(
   Failure failure(stop);
   auto ended = trade_live(
     handlers, failure, pricing, market_settings.start_, session, session, journal, run, stop,
-    TradeClock(mock, ends.back(), failure),
+    TradeClock(mock, ends.back(), failure), nullptr,
+    [](const auto&) {
+      return std::size_t{0};
+    },
     [&mock] {
       return mock.working_orders().orders_.empty();
     },
