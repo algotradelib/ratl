@@ -9,6 +9,11 @@
 #include <ratl/arrays.hpp>
 #include <ratl/backtest.hpp>
 #include <ratl/fills.hpp>
+#include <ratl/live.hpp>
 #include <ratl/series.hpp>
 #include <ratl/version.hpp>
 #include <ratl/views.hpp>
+
+// On Windows, live.hpp reaches windows.h, whose macros hide R's constants; RcppExports.cpp needs those.
+#undef TRUE
+#undef FALSE
