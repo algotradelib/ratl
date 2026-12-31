@@ -135,3 +135,206 @@ result$open_orders
 - A buy's fee can be taken from the coin bought, so a position can be a little under its target.
 - A limit is good until cancelled, but an order's number may come back on another day: one resting past 00:00 UTC is no longer the run's.
   Ctrl-C is then an error that names it; cancel it by hand.
+
+## Your own broker
+
+`broker =` also takes an object: a broker written in R, such as one around a broker's own R package.
+`broker()` collects its methods as `strategy()` does a strategy's, and `?broker` says what each takes and returns; nothing is compiled.
+
+This is a whole one: a paper account in memory, on a market open all day.
+A broker around its own package keeps the methods' shape and calls the package where this one reads its own table.
+
+```{r}
+paper <- broker(
+  "paper",
+  market = list(country = "KR", venue = "unspecified", currency = "KRW"),
+  intervals = "1m"
+)
+
+paper$initialize <- function(cash = 1000000) {
+  self$cash <- cash
+  self$held <- c()
+  # Every column is there before the first order: no rows then mean no orders.
+  self$orders <- data.frame(
+    reference = character(),
+    symbol = character(),
+    side = character(),
+    type = character(),
+    quantity = character(),
+    limit = character(),
+    time_in_force = character(),
+    session = character(),
+    status = character(),
+    ordered_at = Sys.time()[0],
+    filled = character(),
+    average_price = character()
+  )
+}
+
+# A price for each minute, a whole number of KRW.
+paper$price <- function(minute = floor(as.numeric(Sys.time()) / 60)) {
+  round(10000 + 100 * sin(minute / 5))
+}
+
+# Fills the open orders the price has reached; a real broker does this itself.
+paper$match <- function() {
+  price <- self$price()
+  for (i in which(self$orders$status == "open")) {
+    order <- self$orders[i, ]
+    sign <- if (order$side == "buy") 1 else -1
+    limit <- as.numeric(order$limit)
+    if (!is.na(limit) && sign * price > sign * limit) {
+      next
+    }
+    quantity <- sign * as.numeric(order$quantity)
+    self$held[order$symbol] <- sum(self$held[order$symbol], quantity, na.rm = TRUE)
+    self$cash <- self$cash - quantity * price
+    self$orders$status[i] <- "filled"
+    self$orders$filled[i] <- order$quantity
+    self$orders$average_price[i] <- sprintf("%.0f", price)
+  }
+}
+```
+
+The login, and what the run reads:
+
+```{r}
+paper$connect <- function(env) {
+  if (env != "demo") {
+    stop("the paper account is demo only")
+  }
+  "paper-1"
+}
+
+paper$quote <- function(symbol) list(price = self$price())
+
+paper$bars <- function(symbol, interval, count) {
+  # A minute's bar is there once the minute is over.
+  minute <- floor(as.numeric(Sys.time()) / 60)
+  minutes <- seq(minute - count, minute - 1)
+  close <- self$price(minutes)
+  data.frame(
+    time = as.POSIXct(minutes * 60, tz = "UTC"),
+    open = close,
+    high = close,
+    low = close,
+    close = close,
+    volume = 1
+  )
+}
+
+paper$instrument <- function(symbol) {
+  list(ticks = data.frame(from = 0, size = 1), lot_size = 1)
+}
+
+paper$holdings <- function() {
+  self$match()
+  held <- self$held[self$held != 0]
+  data.frame(
+    symbol = as.character(names(held)),
+    quantity = as.numeric(held),
+    sellable = as.numeric(held),
+    price = rep(NA, length(held))
+  )
+}
+
+# It holds no cash back for open buys; a real broker does.
+paper$buying_power <- function() {
+  self$match()
+  self$cash
+}
+
+paper$working_orders <- function() {
+  self$match()
+  self$orders[self$orders$status == "open", ]
+}
+
+paper$order_history <- function(start, end) {
+  self$match()
+  day <- as.Date(self$orders$ordered_at, tz = "UTC")
+  self$orders[start <= day & day <= end, ]
+}
+
+paper$calendar <- function(start) {
+  data.frame(
+    date = start + 0:6,
+    open = TRUE,
+    regular_open = NA,
+    regular_close = NA,
+    extended_open = NA,
+    extended_close = NA
+  )
+}
+```
+
+And what it sends:
+
+```{r}
+paper$place <- function(order) {
+  self$match()
+  limit <- if (is.null(order$limit)) NA_character_ else order$limit
+  price <- if (is.na(limit)) self$price() else as.numeric(limit)
+  if (order$side == "buy" && as.numeric(order$quantity) * price > self$cash) {
+    stop(refused("NO_CASH", "not enough cash"))
+  }
+  # The broker's order number.
+  reference <- as.character(nrow(self$orders) + 1)
+  self$orders[nrow(self$orders) + 1, ] <- list(
+    reference,
+    order$symbol,
+    order$side,
+    order$type,
+    order$quantity,
+    limit,
+    order$time_in_force,
+    order$session,
+    "open",
+    Sys.time(),
+    "0",
+    NA
+  )
+  self$match()
+  reference
+}
+
+paper$cancel <- function(reference, order) {
+  self$match()
+  row <- self$orders$reference == reference
+  if (!identical(self$orders$status[row], "open")) {
+    stop(refused("NOT_OPEN", paste("order", reference, "is not open")))
+  }
+  self$orders$status[row] <- "canceled"
+  NULL
+}
+```
+
+It trades each minute until Ctrl-C:
+
+```{r, eval = FALSE}
+# The account starts anew each time, so its journal does too.
+account <- paper()
+trade(hold(), "PAPER1", journal = tempfile(), broker = account, interval = "1m")
+account$orders
+```
+
+- `connect` reads the broker's own login, for example from environment variables; `env` says demo or real.
+- A missing method, an `env` other than `"demo"` or `"real"`, or, without `calendar`, `intervals` without `"1d"` refuses the start before `connect`.
+- An amount is decimal text or a whole number.
+  A double such as `0.07` is refused, since it is not exactly that price: keep the text the broker sent.
+  Text is plain digits: `as.character(1e-5)` gives `"1e-05"`, which is refused; `sprintf("%.8f", x)` writes it out.
+- The run reads `calendar(start)` every six hours, `start` being today in the market.
+  Its hours govern orders that open or increase a position; an order that only closes toward flat can still be sent outside them.
+  Hours outside their own date, or a row that cannot be read, fail the read, and each failed read is written to stderr.
+- A frame with a wrong or a missing column is a failed read as a whole, never "no orders": without rows it still has every column.
+- Without `buying_power`, the run needs `cash =`, and every buy a limit: give `limit_offset`, or `limit =` to `ctx$buy()`.
+- `place` and `cancel` call `stop(refused(...))` only where the broker's document says the order was declined.
+  Any other error, a returned `refused()` and any other answer are an unknown outcome: the journal records it, and the run holds the symbol until the order list or the history settles it.
+- `refused()` with `retry_after` is a refusal for the broker's rate: no method is called until then.
+  ratl holds no other call; a broker with a request limit keeps to it itself.
+- Ctrl-C during a method is the run's: a read fails, a place or a cancel is an unknown outcome, and the run sends no more orders, stops and withdraws the orders the broker acknowledged.
+  An order whose place had an unknown outcome and still rests is not withdrawn: Ctrl-C is then an error that names it; cancel it by hand.
+- A reference names one order of the account for the market day, the same string everywhere.
+  With `unique_order_references = TRUE` it names that order for good, and the run may cancel it on a later day too.
+- The journal belongs to the broker's `name`, `env` and the account number from `connect`.
+- The broker takes limit and market orders, in the regular session, without a client order id; no replacement, partial cancel or order stream.
+- Without `calendar`, the run checks the market day with the daily bar, every minute, within the stated hours.
