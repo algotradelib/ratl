@@ -221,8 +221,8 @@ private:
  * An order is the run's own while the broker's acknowledgement of its reference to this process lasts: for the process
  * where references are unique, else for the market day on which it was both sent and acknowledged; two listed rows under
  * one reference are neither's, nor is a row on another instrument than the acknowledged one. Nothing is placed after
- * `close`, nor on a symbol where another order rests, nor on one whose cancel was refused or failed while a listing still
- * shows that order.
+ * `close` or a stop, nor on a symbol where another order rests, nor on one whose cancel was refused or failed while a
+ * listing still shows that order.
  */
 template <class Session, class Clock>
 class Gate {
@@ -239,7 +239,7 @@ public:
 
   auto place(atl::OrderRequest order) {
     using Answer = decltype(session_->place(order));
-    if (closed_ || held(order.instrument_)) {
+    if (closed_ || stop_->requested() || held(order.instrument_)) {
       return Answer(refusal("not sent: the run has ended, or this symbol is held"));
     }
     const auto asked = today();
