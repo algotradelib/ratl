@@ -18,6 +18,7 @@ reference:
 - title: Trading
   contents:
   - trade
+  - login
 - title: Library
   contents:
   - algotradelib_version
@@ -28,3 +29,4 @@ articles:
   contents:
   - replay
   - measures
+  - brokers

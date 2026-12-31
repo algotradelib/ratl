@@ -2,7 +2,7 @@
 % Please edit documentation in R/trade.R
 \name{trade}
 \alias{trade}
-\title{Trade a strategy on a mock broker}
+\title{Trade a strategy on a mock broker or at a real one}
 \usage{
 trade(
   strategy,
@@ -12,51 +12,59 @@ trade(
   env = NULL,
   warmup = 0,
   interval = "1d",
-  stamp = "open",
-  cash = 1e+08,
-  commission = 0,
-  min_commission = 0,
-  sell_tax = 0,
-  slippage_ticks = 0,
-  scale = 4,
-  limit_offset = NULL
+  stamp = NULL,
+  cash = NULL,
+  commission = NULL,
+  min_commission = NULL,
+  sell_tax = NULL,
+  slippage_ticks = NULL,
+  scale = NULL,
+  limit_offset = NULL,
+  max_order_value = NULL,
+  max_position = NULL,
+  max_gross_exposure = NULL,
+  max_orders_per_minute = NULL
 )
 }
 \arguments{
 \item{strategy}{As for \code{\link[=backtest]{backtest()}}.
 Its targets and orders are sent once the handler has returned.
-\code{ctx$cash()} is what may still be spent, and \code{NA} in \code{on_start}.}
+\code{ctx$cash()} is what may still be spent, and \code{NA} in \code{on_start}; at a broker
+that states no buying power, \code{NA} on every bar.}
 
-\item{data}{A named list of data frames with daily bars, one per symbol, as
-\code{\link[=backtest]{backtest()}} takes them.}
+\item{data}{On the mock, a named list of data frames with daily bars, one per
+symbol, as \code{\link[=backtest]{backtest()}} takes them.
+At a broker, the symbols, such as \code{c("005930", "000660")}.}
 
 \item{journal}{The path of the file the run writes its orders to.
-One that holds an earlier run's orders is refused.}
+On the mock, one that holds an earlier run's orders is refused.
+At a broker, give the same file again after a stop or a crash; it belongs to
+one broker, environment, key and account, so settle what it still waits for
+before changing the key.}
 
-\item{broker}{\code{"mock"}.}
+\item{broker}{\code{"mock"}, or one of the library's brokers: \code{"kis"},
+\code{"kiwoom"}, \code{"tossinvest"}, \code{"alpaca"}, \code{"upbit"} or \code{"binance"}.
+\code{\link[=login]{login()}} stores a broker's login.
+Without one, the broker's environment variables are read, such as
+\code{UPBIT_API_KEY} and \code{UPBIT_SECRET_KEY}.}
 
-\item{env}{\code{NULL}: the mock broker has no environments.}
+\item{env}{At a broker, \code{"demo"}, the default where it has one, or \code{"real"} to
+trade real money, which is always written out.}
 
 \item{warmup}{How many periods the strategy is shown first, as history: its
 targets and orders on them are not sent.}
 
-\item{interval}{\code{"1d"}.}
+\item{interval}{\code{"1d"} on the mock.
+At a broker, one it gives bars for, from \code{"1m"} to \code{"4h"} or \code{"1d"}.}
 
-\item{stamp}{\code{"open"} if a bar's time is its period's start, \code{"close"} if its
-end.}
+\item{stamp, slippage_ticks, scale}{As for \code{\link[=backtest]{backtest()}}, whose defaults hold;
+the mock only.}
 
-\item{cash}{Starting cash, KRW.
-This and the costs are numbers, exact to 15 digits, or decimal text.}
-
-\item{commission}{Commission rate on every fill: 0.00015 is 0.015 \%.}
-
-\item{min_commission}{Minimum commission per fill, KRW.}
-
-\item{sell_tax}{Tax rate on sales.}
-
-\item{slippage_ticks}{Price ticks against the order on each fill.}
-
-\item{scale}{Decimal places kept in prices and volumes.}
+\item{cash, commission, min_commission, sell_tax}{As for \code{\link[=backtest]{backtest()}} on the
+mock, whose defaults hold.
+At a broker that states no buying power \code{cash} is required: what a new run
+may spend, its fees from the other three.
+A journal that holds a run goes on with that run's own balance.}
 
 \item{limit_offset}{Sends a target as a limit this far from its symbol's last
 close: 0.01 is 1 \% above it for a buy and 1 \% below for a sell, on the price
@@ -65,6 +73,14 @@ At least 0 and below 0.3, a number or decimal text.
 A target equal to the position is sent without a price, and one without a
 close yet is refused.
 \code{NULL} sends a market order.}
+
+\item{max_order_value, max_position, max_gross_exposure}{Limits at a broker: an
+order's value, a symbol's quantity, and the value of everything held and on
+order.
+An order over one is refused, not made smaller.
+A market order is valued at the last price and may fill above it.}
+
+\item{max_orders_per_minute}{A limit at a broker.}
 }
 \value{
 A list of class \code{ratl_trade}.
@@ -74,39 +90,87 @@ Times are \code{POSIXct} in UTC, on the mock market's clock.
 ending is an error.}
 \item{\code{fills}}{A data frame with one row per fill: \code{time}, \code{symbol}, \code{side}
 (\code{"buy"} or \code{"sell"}), \code{order_id}, \code{quantity}, \code{price} (slippage
-included), \code{commission} and \code{tax}.}
-\item{\code{orders}}{A data frame with one row per order the broker accepted:
-\code{time}, \code{symbol}, \code{side}, \code{order_id}, \code{quantity} and \code{status} (\code{"filled"}
-or \code{"canceled"}).}
+included), \code{commission} and \code{tax}. \code{NULL} at a broker.}
+\item{\code{orders}}{A data frame with one row per order the mock broker
+accepted: \code{time}, \code{symbol}, \code{side}, \code{order_id}, \code{quantity} and \code{status}
+(\code{"filled"} or \code{"canceled"}). \code{NULL} at a broker.}
 \item{\code{refused}}{How many orders the run's checks or the broker refused,
 such as a buy above the cash left, or a target \code{limit_offset} could not
 price. An order asked for again at the next bar counts again.}
-\item{\code{cash}}{The cash at the end, KRW.}
+\item{\code{cash}}{The cash at the end, KRW.
+At a broker, with \verb{cash =}, the run's cash as last booked; else \code{NULL}.}
 \item{\code{positions}}{The shares held at the end, a numeric vector named by
-symbol.}
+symbol. \code{NULL} at a broker.}
+\item{\code{open_orders}}{At a broker, a data frame of the orders not the run's
+own resting on its symbols at the end, which it left: \code{symbol}, \code{side},
+\code{order_id}, \code{quantity} and \code{limit}.}
 \item{\code{journal}}{The path of the journal.}
 }
 }
 \description{
-Runs \code{strategy} through the live trading loop. No real order is sent: a mock
-market moves through \code{data} in 15-minute steps without waiting. When the data
-ends, open orders are withdrawn and positions are kept.
+Runs \code{strategy} through the live trading loop.
+On the mock no real order is sent: the market moves through \code{data} in
+15-minute steps without waiting. When the data ends, open orders are withdrawn
+and positions are kept.
 }
 \details{
-An error in a handler, or Ctrl-C, withdraws the open orders and then reaches
-the caller as it is; no handler is called again, \code{on_stop} included.
-With \code{options(error = )} set to something that ends R, as some scripts do, R
-ends before the orders are withdrawn.
+\strong{At a broker this places orders.}
+It runs until Ctrl-C, then withdraws its open orders and returns once the
+broker shows them gone.
+\code{vignette("brokers", "ratl")} says what each broker adds.
+
+An error in a handler withdraws the open orders and then reaches the caller as
+it is.
+So does Ctrl-C on the mock.
+At a broker Ctrl-C is the normal stop and the result is returned; a request
+already sent is finished first.
+After an error or Ctrl-C no handler is called again, \code{on_stop} included.
+While the run is starting, Ctrl-C reaches the caller as an interrupt, with no
+result.
+If it arrives while a calling handler of your own runs, such as a logger around
+\code{trade()}, the orders are withdrawn, and the interrupt then reaches the caller
+instead of the result.
 
 It is also an error if the run did not end cleanly, such as when its journal
-could not be written.
-After an error in the strategy, that is only a line on stderr.
+could not be written or an order of its own is not shown gone, which the
+message names.
+After an error in the strategy, that is a line on stderr, and at a broker also
+the attribute \code{withdrawal} of the strategy's error.
+At a broker a handler's \code{traceback()} is not kept, since its error waits for
+the withdrawal.
+
+On the mock, with \code{options(error = )} set to something that ends R, as some
+scripts do, R ends before the orders are withdrawn.
+At a broker that option waits until they are.
 
 One order per symbol is sent until it is accounted for.
 A target waits for that; a buy or sell is dropped, as is one in \code{on_start},
 and is not counted in \code{refused}.
-An order asked for in \code{on_stop} is refused and counted: the run is already
-stopping.
+An order asked for in \code{on_stop} when the mock's data ends is refused and
+counted: the run is already stopping.
+\code{ctx$target(symbol, 0)} sells the whole holding, fractions included.
+
+At a broker:
+\itemize{
+\item Only a bar that ends after the start may trade; ask for orders in a bar
+handler, not in \code{on_start}.
+\item Any order resting on the symbols refuses the start, one of an earlier run
+too: cancel it by hand.
+The run may cancel only the orders the broker acknowledged to it: for the
+run's life where the broker never gives an order's number to another, else
+only one both sent and acknowledged on the market day it is cancelled on; one
+it may no longer cancel makes the stop an error.
+Another's order is never cancelled: it, and an order whose cancel was refused
+or failed, keeps the run from placing on that symbol while the broker lists
+it.
+\item The run sees only listed orders, so its symbols are its alone: no order by
+hand, by cmdatl or in an app on them meanwhile.
+One ratl or pyatl run of a user trades at a broker and environment on a
+computer at a time.
+\item With \verb{cash =}, an order shown "accepted" may still need booking on the same
+journal, even when no order is open.
+\item Not available on Windows.
+}
 }
 \examples{
 bars <- data.frame(
@@ -127,7 +191,19 @@ result <- trade(
 )
 result
 result$orders
+
+\dontrun{
+# Places orders on Binance's testnet, until Ctrl-C.
+trade(
+  hold(),
+  "XRPUSDT",
+  journal = "run.jsonl",
+  broker = "binance",
+  interval = "1m",
+  limit_offset = 0.01
+)
+}
 }
 \seealso{
-\code{\link[=backtest]{backtest()}}
+\code{\link[=backtest]{backtest()}}, \code{\link[=login]{login()}}
 }

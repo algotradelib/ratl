@@ -17,6 +17,26 @@ replay_finish <- function(replay) {
     .Call(`_ratl_replay_finish`, replay)
 }
 
+trade_broker <- function(strategy, broker, env, symbols, interval, journal, warmup, amounts, max_orders_per_minute, lock_folder) {
+    .Call(`_ratl_trade_broker`, strategy, broker, env, symbols, interval, journal, warmup, amounts, max_orders_per_minute, lock_folder)
+}
+
+broker_names <- function() {
+    .Call(`_ratl_broker_names`)
+}
+
+lock_folder <- function() {
+    .Call(`_ratl_lock_folder`)
+}
+
+login_prompts <- function(broker, env) {
+    .Call(`_ratl_login_prompts`, broker, env)
+}
+
+login_document <- function(broker, env, answers) {
+    .Call(`_ratl_login_document`, broker, env, answers)
+}
+
 make_series <- function(symbol, bars, interval, stamp, scale) {
     .Call(`_ratl_make_series`, symbol, bars, interval, stamp, scale)
 }

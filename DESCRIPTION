@@ -16,6 +16,8 @@ Roxygen: list(markdown = TRUE)
 Depends: 
     R (>= 4.3.0)
 Imports: 
+    askpass,
+    keyring (>= 1.2.0),
     R6,
     Rcpp (>= 1.0.11)
 LinkingTo: 
@@ -24,6 +26,7 @@ LinkingTo:
 Suggests: 
     knitr,
     rmarkdown,
-    testthat (>= 3.0.0)
+    testthat (>= 3.1.7),
+    withr
 Config/testthat/edition: 3
 VignetteBuilder: knitr, rmarkdown

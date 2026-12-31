@@ -5,7 +5,7 @@ check_string <- function(x, name) {
 }
 
 # As decimal text, which C++ reads exactly; `decimal.mark` because of OutDec.
-decimal_text <- function(x, name) {
+decimal_text <- function(x, name, digits = 15) {
   if (is.character(x)) {
     check_string(x, name)
     return(x)
@@ -15,11 +15,17 @@ decimal_text <- function(x, name) {
   }
   format(
     x,
-    digits = 15,
+    digits = digits,
     scientific = FALSE,
     trim = TRUE,
     decimal.mark = "."
   )
+}
+
+# A limit is never rounded up.
+limit_text <- function(x, name) {
+  text <- decimal_text(x, name)
+  if (is.numeric(x) && as.numeric(text) > x) decimal_text(x, name, 17) else text
 }
 
 check_data <- function(data) {
@@ -32,3 +38,18 @@ check_data <- function(data) {
     )
   }
 }
+
+check_symbols <- function(symbols) {
+  if (
+    !is.character(symbols) ||
+      length(symbols) == 0 ||
+      anyNA(symbols) ||
+      !all(nzchar(symbols)) ||
+      anyDuplicated(symbols)
+  ) {
+    stop("at a broker, `data` is symbols, each given once", call. = FALSE)
+  }
+}
+
+# Base R has it from 4.4.
+`%||%` <- function(x, y) if (is.null(x)) y else x
