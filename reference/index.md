@@ -12,6 +12,11 @@
 - [`replay()`](https://algotradelib.github.io/ratl/reference/replay.md)
   : Replay bars in steps
 
+## Trading
+
+- [`trade()`](https://algotradelib.github.io/ratl/reference/trade.md) :
+  Trade a strategy on a mock broker
+
 ## Library
 
 - [`algotradelib_version()`](https://algotradelib.github.io/ratl/reference/algotradelib_version.md)
