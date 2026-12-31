@@ -1,0 +1,109 @@
+---
+title: "Get started"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(ratl)
+```
+
+## A first backtest
+
+A strategy has `on_bar(ctx, bar)` (one bar at a time) or `on_bars(ctx, bars)` (every symbol's bar for a period at once), and optionally `on_start(ctx)` and `on_stop(ctx)`.
+`ctx$target(symbol, quantity)` states how many shares to hold; the order fills at the next bar's open.
+`ctx$buy()` and `ctx$sell()` submit one order instead, at the market or at a limit.
+
+This one holds 100 shares while the 5-day mean is above the 20-day mean:
+
+```{r}
+crossover <- strategy("Crossover")
+
+crossover$initialize <- function(fast = 5, slow = 20) {
+  self$fast <- fast
+  self$slow <- slow
+  self$closes <- numeric()
+}
+
+crossover$on_bar <- function(ctx, bar) {
+  self$closes <- tail(c(self$closes, bar$close), self$slow)
+  if (length(self$closes) == self$slow) {
+    above <- mean(tail(self$closes, self$fast)) > mean(self$closes)
+    ctx$target(bar$symbol, if (above) 100 else 0)
+  }
+}
+```
+
+The bars are a data frame per symbol, here a made-up year:
+
+```{r}
+set.seed(7)
+days <- seq(as.Date("2024-01-02"), by = "day", length.out = 350)
+days <- days[!format(days, "%u") %in% c("6", "7")]
+close <- round(50000 * exp(cumsum(rnorm(length(days), 0, 0.01))), -2)
+bars <- data.frame(
+  time = days,
+  open = close,
+  high = close,
+  low = close,
+  close = close,
+  volume = 1e6
+)
+
+result <- backtest(
+  crossover(),
+  list("005930" = bars),
+  commission = 0.00015,
+  sell_tax = 0.002
+)
+result
+```
+
+With several symbols in one table, `split()` makes the list: `split(prices, ~symbol)`.
+
+## The result
+
+The fills and the equity curve are data frames.
+
+```{r}
+head(result$fills)
+```
+
+The other elements hold the library's figures and what did not go as asked; `?backtest` lists them.
+
+```{r}
+result$sharpe
+result$max_drawdown
+result$commission_paid
+nrow(result$refused)
+```
+
+## A replay you feed yourself
+
+`backtest()` replays the bars you give it in time order.
+`replay()` takes them in as many steps as you like, and is finished once.
+
+```{r}
+run <- replay(
+  crossover(),
+  symbols = "005930",
+  commission = 0.00015,
+  sell_tax = 0.002
+)
+for (quarter in split(bars, quarters(bars$time))) {
+  run$feed(list("005930" = quarter))
+}
+run$finish()$closing_equity == result$closing_equity
+```
+
+`vignette("replay")` uses it for resampled paths.
