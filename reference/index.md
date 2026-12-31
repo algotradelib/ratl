@@ -15,7 +15,12 @@
 ## Trading
 
 - [`trade()`](https://algotradelib.github.io/ratl/reference/trade.md) :
-  Trade a strategy on a mock broker
+  Trade a strategy on a mock broker or at a real one
+- [`login()`](https://algotradelib.github.io/ratl/reference/login.md) :
+  Store a broker's login
+- [`broker()`](https://algotradelib.github.io/ratl/reference/broker.md)
+  [`refused()`](https://algotradelib.github.io/ratl/reference/broker.md)
+  : Write a broker
 
 ## Library
 
