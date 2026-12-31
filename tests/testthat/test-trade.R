@@ -200,8 +200,14 @@ test_that("wrong arguments are refused", {
   data <- list("005930" = daily(c(100, 110)))
   path <- tempfile()
   run <- function(..., journal = path) trade(buys, data, journal, ...)
-  expect_error(run(broker = "kis"), "`broker` is \"mock\"")
+  expect_error(run(broker = c("mock", "kis")), "`broker` is one string")
   expect_error(run(env = "demo"), "env is not for broker = \"mock\"")
+  expect_error(run(max_position = 1), "max_position is not for broker = \"mock")
+  expect_error(
+    run(broker = "kis", scale = 4),
+    "scale is not for broker = \"kis"
+  )
+  expect_error(run(broker = "kis"), "`data` is symbols")
   expect_error(run(warmup = -1), "leaves a period to trade; the data has 2")
   expect_error(run(warmup = 2), "leaves a period to trade; the data has 2")
   expect_error(run(warmup = 0.5), "warmup is a whole number")
@@ -222,12 +228,22 @@ test_that("a result has typed tables and prints its figures", {
   expect_s3_class(result, "ratl_trade")
   expect_named(
     result,
-    c("ending", "fills", "orders", "refused", "cash", "positions", "journal")
+    c(
+      "ending",
+      "fills",
+      "orders",
+      "refused",
+      "cash",
+      "positions",
+      "open_orders",
+      "journal"
+    )
   )
   expect_identical(dim(result$fills), c(0L, 8L))
   expect_identical(result$fills$time, .POSIXct(numeric(), "UTC"))
   expect_identical(result$orders$status, character())
   expect_identical(result$cash, 1e8)
+  expect_identical(dim(result$open_orders), c(0L, 5L))
   expect_length(result$positions, 0)
   expect_identical(result$journal, path)
   expect_output(print(result), "Cash: 100,000,000 KRW\nPositions: none$")
