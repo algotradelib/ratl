@@ -1,0 +1,167 @@
+#pragma once
+
+#include <ratl/arrays.hpp>
+#include <ratl/views.hpp>
+
+#include <optional>
+
+namespace ratl {
+
+/**
+ * The R objects one run hands to every call. The replay's external pointer owns `kept`, so that R can free a replay
+ * its own strategy refers to; a preserved object would never be freed.
+ */
+struct Handlers {
+  using Function = Rcpp::Function_Impl<Rcpp::NoProtectStorage>;
+
+  Rcpp::Vector<VECSXP, Rcpp::NoProtectStorage> kept;
+  SEXP ctx_obj;
+  Context* ctx;
+  SEXP bar_obj; // on_bars copies it
+  SEXP bar_call = R_NilValue; // on_bar(ctx, bar), the only holder of its `bar`
+  Bar bar;
+  std::optional<Function> on_start, on_bar, on_bars, on_stop; // empty when the strategy lacks it
+
+  /** @param strategy The handlers, and places named `ctx`, `bar` and `call`. */
+  explicit Handlers(
+    const Rcpp::List& strategy, const std::unordered_map<std::string, atl::InstrumentId>& ids, atl::Currency currency
+  )
+  : kept(static_cast<SEXP>(strategy)) {
+    const Rcpp::XPtr<Context> pointer(new Context(&ids, std::move(currency)));
+    ctx = pointer.get();
+    kept["ctx"] = Rcpp::Function("new_ctx", "ratl")(pointer);
+    ctx_obj = kept["ctx"];
+    kept["bar"] = Rcpp::List::create(
+      Rcpp::_["symbol"] = "", Rcpp::_["time"] = times({0}), Rcpp::_["open"] = 0.0, Rcpp::_["high"] = 0.0,
+      Rcpp::_["low"] = 0.0, Rcpp::_["close"] = 0.0, Rcpp::_["volume"] = 0.0
+    );
+    bar_obj = kept["bar"];
+    auto method = [&](const char* name) {
+      return kept.containsElementNamed(name) ? std::optional<Function>(static_cast<SEXP>(kept[name])) : std::nullopt;
+    };
+    on_start = method("on_start");
+    on_bar = method("on_bar");
+    on_bars = method("on_bars");
+    on_stop = method("on_stop");
+    if (on_bar.has_value() == on_bars.has_value()) {
+      throw std::invalid_argument(
+        takes_bar() ?
+          "a strategy defines on_bar or on_bars, not both: on_bar receives each bar, "
+          "on_bars every instrument's bar for a period at once" :
+          "a strategy must define on_bar(ctx, bar) or on_bars(ctx, bars)"
+      );
+    }
+    if (on_bar) {
+      kept["call"] =
+        Rcpp::Language(Rcpp::Function(static_cast<SEXP>(*on_bar)), ctx_obj, Rcpp::clone(Rcpp::List(bar_obj)));
+      bar_call = kept["call"];
+    }
+  }
+
+  /** Lets the strategy's data go with the run, not with the replay. */
+  ~Handlers() {
+    kept.fill(R_NilValue);
+  }
+
+  Handlers(const Handlers&) = delete;
+  Handlers& operator=(const Handlers&) = delete;
+
+  bool takes_bar() const {
+    return on_bar.has_value();
+  }
+
+  /** Writes `event` into the list `out`. A value the strategy has kept is replaced there, not changed. */
+  void fill(SEXP out, const atl::strategy::BarEvent& event) {
+    bar.fill(event);
+    SET_VECTOR_ELT(out, 0, Rcpp::wrap(bar.symbol));
+    const double numbers[] = {to_seconds(bar.time), number(bar.open), bar.high, bar.low, bar.close, bar.volume};
+    for (int i = 0; i < 6; ++i) {
+      SEXP value = VECTOR_ELT(out, i + 1);
+      if (MAYBE_SHARED(value)) {
+        value = Rf_duplicate(value);
+        SET_VECTOR_ELT(out, i + 1, value);
+      }
+      REAL(value)[0] = numbers[i];
+    }
+  }
+
+  /** Calls on_bar(ctx, bar) with the last call's `bar`, or with a copy if the strategy has kept that one. */
+  void call_on_bar(const atl::strategy::BarEvent& event) {
+    const SEXP cell = CDDR(bar_call);
+    if (MAYBE_SHARED(CAR(cell))) {
+      SETCAR(cell, Rf_shallow_duplicate(CAR(cell)));
+    }
+    fill(CAR(cell), event);
+    Rcpp::Rcpp_fast_eval(bar_call, R_GlobalEnv);
+  }
+};
+
+/** Binds the context for one call and unbinds it however the call ends. */
+class Bound {
+public:
+  template <class Ctx>
+  Bound(Handlers& h, Ctx& ctx) : h_(h) {
+    h_.ctx->bind(ctx);
+  }
+  ~Bound() {
+    h_.ctx->unbind();
+  }
+  Bound(const Bound&) = delete;
+  Bound& operator=(const Bound&) = delete;
+
+private:
+  Handlers& h_;
+};
+
+struct LifecycleHandlers {
+  Handlers* h;
+
+  template <class Ctx>
+  void on_start(Ctx& ctx) {
+    call(h->on_start, ctx);
+  }
+
+  template <class Ctx>
+  void on_stop(Ctx& ctx) {
+    call(h->on_stop, ctx);
+  }
+
+private:
+  template <class Ctx>
+  void call(const std::optional<Handlers::Function>& handler, Ctx& ctx) {
+    if (!handler) {
+      return;
+    }
+    Bound bound(*h, ctx);
+    (*handler)(h->ctx_obj);
+  }
+};
+
+/** on_bar(ctx, bar): one call per bar. */
+struct ROnBar : LifecycleHandlers {
+  static constexpr bool reads_bar_history = false;
+
+  template <class Ctx>
+  void on_bar(Ctx& ctx, const atl::strategy::BarEvent& event) {
+    Bound bound(*h, ctx);
+    h->call_on_bar(event);
+  }
+};
+
+/** on_bars(ctx, bars): one call per period end, every instrument's bar for it in a list. */
+struct ROnBars : LifecycleHandlers {
+  static constexpr bool reads_bar_history = false;
+
+  template <class Ctx>
+  void on_bars(Ctx& ctx, const atl::strategy::BarSlice& slice) {
+    Bound bound(*h, ctx);
+    Rcpp::List bars(slice.bars_.size());
+    for (std::size_t i = 0; i < slice.bars_.size(); ++i) {
+      bars[i] = Rcpp::clone(Rcpp::List(h->bar_obj));
+      h->fill(bars[i], slice.bars_[i]);
+    }
+    (*h->on_bars)(h->ctx_obj, bars);
+  }
+};
+
+} // namespace ratl
