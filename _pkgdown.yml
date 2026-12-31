@@ -1,0 +1,27 @@
+url: https://algotradelib.github.io/ratl/
+template:
+  bootstrap: 5
+  light-switch: true
+
+repo:
+  url:
+    home: https://github.com/algotradelib/ratl
+
+reference:
+- title: Strategy
+  contents:
+  - strategy
+- title: Backtest
+  contents:
+  - backtest
+  - replay
+- title: Library
+  contents:
+  - algotradelib_version
+
+articles:
+- title: Guides
+  navbar: ~
+  contents:
+  - replay
+  - measures
