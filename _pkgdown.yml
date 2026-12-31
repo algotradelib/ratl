@@ -15,6 +15,9 @@ reference:
   contents:
   - backtest
   - replay
+- title: Trading
+  contents:
+  - trade
 - title: Library
   contents:
   - algotradelib_version

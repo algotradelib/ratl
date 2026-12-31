@@ -2,10 +2,12 @@
 
 S3method("$<-",ratl_strategy)
 S3method(print,ratl_backtest)
+S3method(print,ratl_trade)
 export(algotradelib_version)
 export(backtest)
 export(replay)
 export(strategy)
+export(trade)
 importFrom(R6,R6Class)
 importFrom(Rcpp,sourceCpp)
 useDynLib(ratl, .registration = TRUE)

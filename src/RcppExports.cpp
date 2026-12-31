@@ -12,11 +12,11 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // replay_new
-SEXP replay_new(Rcpp::List strategy, const std::vector<std::string>& symbols, SEXP settings, const std::string& interval, const std::string& stamp);
+SEXP replay_new(const Rcpp::List& strategy, const std::vector<std::string>& symbols, SEXP settings, const std::string& interval, const std::string& stamp);
 RcppExport SEXP _ratl_replay_new(SEXP strategySEXP, SEXP symbolsSEXP, SEXP settingsSEXP, SEXP intervalSEXP, SEXP stampSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::traits::input_parameter< Rcpp::List >::type strategy(strategySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type strategy(strategySEXP);
     Rcpp::traits::input_parameter< const std::vector<std::string>& >::type symbols(symbolsSEXP);
     Rcpp::traits::input_parameter< SEXP >::type settings(settingsSEXP);
     Rcpp::traits::input_parameter< const std::string& >::type interval(intervalSEXP);
@@ -85,6 +85,21 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const std::string& >::type fill(fillSEXP);
     Rcpp::traits::input_parameter< SEXP >::type periods_per_year(periods_per_yearSEXP);
     rcpp_result_gen = Rcpp::wrap(make_settings(cash, commission, min_commission, sell_tax, slippage_ticks, shorts, fill, periods_per_year));
+    return rcpp_result_gen;
+END_RCPP
+}
+// trade_mock
+Rcpp::List trade_mock(const Rcpp::List& strategy, const Rcpp::List& series, SEXP settings, SEXP warmup, const std::string& journal, const Rcpp::Nullable<std::string>& limit_offset);
+RcppExport SEXP _ratl_trade_mock(SEXP strategySEXP, SEXP seriesSEXP, SEXP settingsSEXP, SEXP warmupSEXP, SEXP journalSEXP, SEXP limit_offsetSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type strategy(strategySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type series(seriesSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type settings(settingsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type warmup(warmupSEXP);
+    Rcpp::traits::input_parameter< const std::string& >::type journal(journalSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::Nullable<std::string>& >::type limit_offset(limit_offsetSEXP);
+    rcpp_result_gen = Rcpp::wrap(trade_mock(strategy, series, settings, warmup, journal, limit_offset));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -171,6 +186,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ratl_replay_finish", (DL_FUNC) &_ratl_replay_finish, 1},
     {"_ratl_make_series", (DL_FUNC) &_ratl_make_series, 5},
     {"_ratl_make_settings", (DL_FUNC) &_ratl_make_settings, 8},
+    {"_ratl_trade_mock", (DL_FUNC) &_ratl_trade_mock, 6},
     {"_ratl_ctx_now", (DL_FUNC) &_ratl_ctx_now, 1},
     {"_ratl_ctx_target", (DL_FUNC) &_ratl_ctx_target, 3},
     {"_ratl_ctx_buy", (DL_FUNC) &_ratl_ctx_buy, 4},

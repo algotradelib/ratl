@@ -25,6 +25,10 @@ make_settings <- function(cash, commission, min_commission, sell_tax, slippage_t
     .Call(`_ratl_make_settings`, cash, commission, min_commission, sell_tax, slippage_ticks, shorts, fill, periods_per_year)
 }
 
+trade_mock <- function(strategy, series, settings, warmup, journal, limit_offset) {
+    .Call(`_ratl_trade_mock`, strategy, series, settings, warmup, journal, limit_offset)
+}
+
 ctx_now <- function(ctx) {
     .Call(`_ratl_ctx_now`, ctx)
 }

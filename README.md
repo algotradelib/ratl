@@ -10,8 +10,9 @@
 coverage](https://codecov.io/gh/algotradelib/ratl/graph/badge.svg)](https://app.codecov.io/gh/algotradelib/ratl)
 <!-- badges: end -->
 
-Write a trading strategy in R and backtest it on historical bars. The
-replay, the fills and the costs run in the
+Write a trading strategy in R, backtest it on historical bars, and run
+it on a mock broker. The replay, the trading loop, the fills and the
+costs run in the
 [algotradelib](https://github.com/algotradelib/algotradelib) C++
 library.
 
@@ -108,6 +109,23 @@ run$finish()
 #> Return: -0.00555 %
 #> Max drawdown: 0.204 %
 #> Sharpe, annualized: -0.139
+```
+
+`trade()` runs it through the live trading loop, on a mock broker: no
+real order is sent. The run writes its orders to a journal.
+
+``` r
+trade(
+  momentum(quantity = 1000),
+  list("005930" = bars),
+  journal = tempfile(fileext = ".jsonl"),
+  commission = 0.00015
+)
+#> <ratl_trade>
+#> Ending: clean
+#> Orders: 3, fills: 3, refused: 0
+#> Cash: 87,594,450 KRW
+#> Positions: 005930 1,000
 ```
 
 ## Acknowledgements

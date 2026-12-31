@@ -70,16 +70,12 @@ Replay& replay_of(SEXP replay) {
 
 // [[Rcpp::export(rng = false)]]
 SEXP replay_new(
-  Rcpp::List strategy, const std::vector<std::string>& symbols, SEXP settings, const std::string& interval,
+  const Rcpp::List& strategy, const std::vector<std::string>& symbols, SEXP settings, const std::string& interval,
   const std::string& stamp
 ) {
-  // Adding them makes a list of our own, which the pointer then keeps.
-  strategy["ctx"] = R_NilValue;
-  strategy["bar"] = R_NilValue;
-  strategy["call"] = R_NilValue;
-  auto replay =
-    std::make_unique<ratl::Replay>(strategy, symbols, *Rcpp::XPtr<ratl::Settings>(settings), interval, stamp);
-  return Rcpp::XPtr<ratl::Replay>(replay.release(), true, R_NilValue, strategy);
+  const auto kept = ratl::with_places(strategy);
+  auto replay = std::make_unique<ratl::Replay>(kept, symbols, *Rcpp::XPtr<ratl::Settings>(settings), interval, stamp);
+  return Rcpp::XPtr<ratl::Replay>(replay.release(), true, R_NilValue, kept);
 }
 
 // [[Rcpp::export(rng = false)]]

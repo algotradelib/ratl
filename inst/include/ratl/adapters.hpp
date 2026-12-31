@@ -7,6 +7,14 @@
 
 namespace ratl {
 
+/** The strategy's handlers with places for `ctx`, `bar` and `call`: adding them makes a list of the run's own. */
+inline Rcpp::List with_places(Rcpp::List strategy) {
+  strategy["ctx"] = R_NilValue;
+  strategy["bar"] = R_NilValue;
+  strategy["call"] = R_NilValue;
+  return strategy;
+}
+
 /**
  * The R objects one run hands to every call. The replay's external pointer owns `kept`, so that R can free a replay
  * its own strategy refers to; a preserved object would never be freed.
@@ -22,7 +30,7 @@ struct Handlers {
   Bar bar;
   std::optional<Function> on_start, on_bar, on_bars, on_stop; // empty when the strategy lacks it
 
-  /** @param strategy The handlers, and places named `ctx`, `bar` and `call`. */
+  /** @param strategy The list `with_places()` made; the caller keeps it. */
   explicit Handlers(
     const Rcpp::List& strategy, const std::unordered_map<std::string, atl::InstrumentId>& ids, atl::Currency currency
   )
