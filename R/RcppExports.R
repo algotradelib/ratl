@@ -37,6 +37,10 @@ login_document <- function(broker, env, answers) {
     .Call(`_ratl_login_document`, broker, env, answers)
 }
 
+trade_r <- function(strategy, broker, env, symbols, interval, journal, warmup, amounts, max_orders_per_minute, lock_folder, time = NULL) {
+    .Call(`_ratl_trade_r`, strategy, broker, env, symbols, interval, journal, warmup, amounts, max_orders_per_minute, lock_folder, time)
+}
+
 make_series <- function(symbol, bars, interval, stamp, scale) {
     .Call(`_ratl_make_series`, symbol, bars, interval, stamp, scale)
 }

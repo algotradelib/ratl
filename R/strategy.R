@@ -78,6 +78,9 @@ new_generator <- function(kind, name, methods, env, fields = list()) {
   new_generator(made$kind, made$name, methods, made$env, made$fields)
 }
 
+#' @export
+`$<-.ratl_broker` <- `$<-.ratl_strategy`
+
 handler_names <- c("on_start", "on_bar", "on_bars", "on_stop")
 
 check_methods <- function(methods, kind = "strategy") {

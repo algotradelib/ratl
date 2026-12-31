@@ -531,6 +531,7 @@ TradeResult run_steps(
     );
   }
 
+  failure.begin();
   auto ended = trade_live(
     handlers, failure, pricing, first_trading_end, gate, market, journal, settings, stop, clock, &market_budget,
     [&gate](const auto& runner) {

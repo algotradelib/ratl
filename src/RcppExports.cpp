@@ -117,6 +117,26 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// trade_r
+Rcpp::List trade_r(const Rcpp::List& strategy, const Rcpp::List& broker, const Rcpp::Nullable<std::string>& env, const std::vector<std::string>& symbols, const std::string& interval, const std::string& journal, SEXP warmup, const Rcpp::List& amounts, SEXP max_orders_per_minute, const std::string& lock_folder, const Rcpp::Nullable<Rcpp::List>& time);
+RcppExport SEXP _ratl_trade_r(SEXP strategySEXP, SEXP brokerSEXP, SEXP envSEXP, SEXP symbolsSEXP, SEXP intervalSEXP, SEXP journalSEXP, SEXP warmupSEXP, SEXP amountsSEXP, SEXP max_orders_per_minuteSEXP, SEXP lock_folderSEXP, SEXP timeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type strategy(strategySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type broker(brokerSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::Nullable<std::string>& >::type env(envSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::string>& >::type symbols(symbolsSEXP);
+    Rcpp::traits::input_parameter< const std::string& >::type interval(intervalSEXP);
+    Rcpp::traits::input_parameter< const std::string& >::type journal(journalSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type warmup(warmupSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type amounts(amountsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type max_orders_per_minute(max_orders_per_minuteSEXP);
+    Rcpp::traits::input_parameter< const std::string& >::type lock_folder(lock_folderSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::Nullable<Rcpp::List>& >::type time(timeSEXP);
+    rcpp_result_gen = Rcpp::wrap(trade_r(strategy, broker, env, symbols, interval, journal, warmup, amounts, max_orders_per_minute, lock_folder, time));
+    return rcpp_result_gen;
+END_RCPP
+}
 // make_series
 SEXP make_series(const std::string& symbol, SEXP bars, const std::string& interval, const std::string& stamp, SEXP scale);
 RcppExport SEXP _ratl_make_series(SEXP symbolSEXP, SEXP barsSEXP, SEXP intervalSEXP, SEXP stampSEXP, SEXP scaleSEXP) {
@@ -249,6 +269,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ratl_lock_folder", (DL_FUNC) &_ratl_lock_folder, 0},
     {"_ratl_login_prompts", (DL_FUNC) &_ratl_login_prompts, 2},
     {"_ratl_login_document", (DL_FUNC) &_ratl_login_document, 3},
+    {"_ratl_trade_r", (DL_FUNC) &_ratl_trade_r, 11},
     {"_ratl_make_series", (DL_FUNC) &_ratl_make_series, 5},
     {"_ratl_make_settings", (DL_FUNC) &_ratl_make_settings, 8},
     {"_ratl_trade_mock", (DL_FUNC) &_ratl_trade_mock, 6},

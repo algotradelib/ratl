@@ -19,6 +19,7 @@ reference:
   contents:
   - trade
   - login
+  - broker
 - title: Library
   contents:
   - algotradelib_version

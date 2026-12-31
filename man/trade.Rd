@@ -42,9 +42,10 @@ At a broker, give the same file again after a stop or a crash; it belongs to
 one broker, environment, key and account, so settle what it still waits for
 before changing the key.}
 
-\item{broker}{\code{"mock"}, or one of the library's brokers: \code{"kis"},
-\code{"kiwoom"}, \code{"tossinvest"}, \code{"alpaca"}, \code{"upbit"} or \code{"binance"}.
-\code{\link[=login]{login()}} stores a broker's login.
+\item{broker}{\code{"mock"}; one of the library's brokers: \code{"kis"}, \code{"kiwoom"},
+\code{"tossinvest"}, \code{"alpaca"}, \code{"upbit"} or \code{"binance"}; or a \code{\link[=broker]{broker()}} of your
+own.
+\code{\link[=login]{login()}} stores a login at one of the library's.
 Without one, the broker's environment variables are read, such as
 \code{UPBIT_API_KEY} and \code{UPBIT_SECRET_KEY}.}
 
@@ -205,5 +206,5 @@ trade(
 }
 }
 \seealso{
-\code{\link[=backtest]{backtest()}}, \code{\link[=login]{login()}}
+\code{\link[=backtest]{backtest()}}, \code{\link[=login]{login()}}, \code{\link[=broker]{broker()}}
 }

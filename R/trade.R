@@ -22,9 +22,10 @@
 #'   At a broker, give the same file again after a stop or a crash; it belongs to
 #'   one broker, environment, key and account, so settle what it still waits for
 #'   before changing the key.
-#' @param broker `"mock"`, or one of the library's brokers: `"kis"`,
-#'   `"kiwoom"`, `"tossinvest"`, `"alpaca"`, `"upbit"` or `"binance"`.
-#'   [login()] stores a broker's login.
+#' @param broker `"mock"`; one of the library's brokers: `"kis"`, `"kiwoom"`,
+#'   `"tossinvest"`, `"alpaca"`, `"upbit"` or `"binance"`; or a [broker()] of your
+#'   own.
+#'   [login()] stores a login at one of the library's.
 #'   Without one, the broker's environment variables are read, such as
 #'   `UPBIT_API_KEY` and `UPBIT_SECRET_KEY`.
 #' @param env At a broker, `"demo"`, the default where it has one, or `"real"` to
@@ -130,7 +131,7 @@
 #'   journal, even when no order is open.
 #' * Not available on Windows.
 #'
-#' @seealso [backtest()], [login()]
+#' @seealso [backtest()], [login()], [broker()]
 #' @export
 #' @examples
 #' bars <- data.frame(
@@ -184,14 +185,20 @@ trade <- function(
   max_gross_exposure = NULL,
   max_orders_per_minute = NULL
 ) {
-  check_string(broker, "broker")
+  own <- NULL
+  if (is.character(broker)) {
+    check_string(broker, "broker")
+  } else {
+    own <- broker_of(broker)
+  }
+  mock <- is.null(own) && broker == "mock"
   given <- function(...) Filter(Negate(is.null), list(...))
   limits <- given(
     max_order_value = max_order_value,
     max_position = max_position,
     max_gross_exposure = max_gross_exposure
   )
-  wrong <- if (broker == "mock") {
+  wrong <- if (mock) {
     c(
       given(env = env),
       limits,
@@ -203,9 +210,12 @@ trade <- function(
   if (length(wrong) > 0) {
     stop(
       names(wrong)[1],
-      " is not for broker = \"",
-      broker,
-      "\"",
+      " is not for ",
+      if (is.null(own)) {
+        paste0("broker = \"", broker, "\"")
+      } else {
+        "a broker in R"
+      },
       call. = FALSE
     )
   }
@@ -223,7 +233,7 @@ trade <- function(
     Map(decimal_text, exact, names(exact)),
     Map(limit_text, limits, names(limits))
   )
-  if (broker != "mock") {
+  if (!mock) {
     if (!is.null(env)) {
       check_string(env, "env")
     }
@@ -232,10 +242,11 @@ trade <- function(
     # at_broker() holds Ctrl-C off, also while an argument is worked out.
     force(warmup)
     force(max_orders_per_minute)
+    run <- if (is.null(own)) trade_broker else trade_r
     result <- at_broker(handlers, function(handlers) {
-      trade_broker(
+      run(
         handlers,
-        broker,
+        own %||% broker,
         env,
         data,
         interval,

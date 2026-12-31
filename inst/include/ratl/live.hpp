@@ -154,9 +154,23 @@ public:
     if (!at_broker() || answer == R_NilValue) {
       return false;
     }
+    interrupt();
+    return true;
+  }
+
+  /** Ctrl-C in a call that has already said so. */
+  void interrupt() noexcept {
     interrupted_ = true;
     request_stop();
-    return true;
+  }
+
+  /** From here orders may be open: what stops the run is kept, no longer raised. */
+  void begin() noexcept {
+    begun_ = true;
+  }
+
+  bool begun() const noexcept {
+    return begun_;
   }
 
   /** Looks for Ctrl-C and keeps it, until the run is ending. */
@@ -189,6 +203,7 @@ private:
   SEXP poll_;
   std::exception_ptr error_;
   bool interrupted_{false};
+  bool begun_{false};
 };
 
 /** Prices each target as a limit `offset` from its symbol's last close, on the instrument's grid, as atls does. */
