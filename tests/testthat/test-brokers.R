@@ -346,9 +346,15 @@ test_that("a handler's error waits for the end of the run", {
 
 test_that("a broker's result prints what the broker gives", {
   open <- data.frame(symbol = "005930")
-  result <- list(ending = "clean", refused = 2, cash = 1500, open_orders = open)
+  result <- list(
+    ending = "clean",
+    refused = 2,
+    cash = 1500,
+    currency = "KRW",
+    open_orders = open
+  )
   expect_output(
     print(structure(result, class = "ratl_trade")),
-    "clean\nRefused: 2\nCash: 1,500\nOpen orders of others: 1$"
+    "clean\nRefused: 2\nCash: 1,500 KRW\nOpen orders of others: 1$"
   )
 })

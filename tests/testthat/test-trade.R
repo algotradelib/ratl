@@ -45,7 +45,8 @@ test_that("the fills equal a backtest's for targets and for limit orders", {
         ...,
         commission = 0.00015,
         sell_tax = 0.002,
-        slippage_ticks = 1
+        slippage_ticks = 1,
+        market = "kr"
       )
     }
     result <- run(trade, journal = tempfile())
@@ -224,7 +225,7 @@ test_that("wrong arguments are refused", {
 test_that("a result has typed tables and prints its figures", {
   path <- tempfile()
   data <- list("005930" = daily(c(100, 110, 120)), "000660" = daily(1:3 * 100))
-  result <- trade(list(on_bar = function(...) NULL), data, path)
+  result <- trade(list(on_bar = function(...) NULL), data, path, market = "kr")
   expect_s3_class(result, "ratl_trade")
   expect_named(
     result,
@@ -236,7 +237,8 @@ test_that("a result has typed tables and prints its figures", {
       "cash",
       "positions",
       "open_orders",
-      "journal"
+      "journal",
+      "currency"
     )
   )
   expect_identical(dim(result$fills), c(0L, 8L))
@@ -252,7 +254,13 @@ test_that("a result has typed tables and prints its figures", {
     ctx$target(bar$symbol, if (bar$symbol == "005930") 1000 else 5)
   })
   expect_output(
-    print(trade(holds, data, tempfile(), limit_offset = "0.01")),
+    print(trade(
+      holds,
+      data,
+      tempfile(),
+      limit_offset = "0.01",
+      market = "kr"
+    )),
     "Ending: clean\nOrders: 2, .*Positions: 005930 1,000, 000660 5$"
   )
 })

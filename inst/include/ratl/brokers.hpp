@@ -212,8 +212,8 @@ TradeResult trade_at(const Rcpp::List& strategy, const BrokerRun& asked) {
   );
   run.default_route_ = Setup::requires_order_venue ? market.order_venue_ : atl::Venue::UNSPECIFIED;
 
-  const auto ids = ids_of(run);
-  Handlers handlers(strategy, ids, run.currency_);
+  Handlers handlers(strategy, ids_of(run), run.currency_);
+  handlers.check();
   const auto login = find_login<Client>(asked.broker, env, true);
   std::optional<Login<Client>> reader;
   if (split_login<Client> && env == "demo") {

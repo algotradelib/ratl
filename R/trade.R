@@ -34,8 +34,8 @@
 #'   targets and orders on them are not sent.
 #' @param interval `"1d"` on the mock.
 #'   At a broker, one it gives bars for, from `"1m"` to `"4h"` or `"1d"`.
-#' @param stamp,slippage_ticks,scale As for [backtest()], whose defaults hold;
-#'   the mock only.
+#' @param stamp,slippage_ticks,scale,market,price_rule As for [backtest()], whose
+#'   defaults hold; the mock only.
 #' @param cash,commission,min_commission,sell_tax As for [backtest()] on the
 #'   mock, whose defaults hold.
 #'   At a broker that states no buying power `cash` is required: what a new run
@@ -69,7 +69,7 @@
 #'   \item{`refused`}{How many orders the run's checks or the broker refused,
 #'     such as a buy above the cash left, or a target `limit_offset` could not
 #'     price. An order asked for again at the next bar counts again.}
-#'   \item{`cash`}{The cash at the end, KRW.
+#'   \item{`cash`}{The cash at the end.
 #'     At a broker, with `cash =`, the run's cash as last booked; else `NULL`.}
 #'   \item{`positions`}{The shares held at the end, a numeric vector named by
 #'     symbol. `NULL` at a broker.}
@@ -77,6 +77,7 @@
 #'     own resting on its symbols at the end, which it left: `symbol`, `side`,
 #'     `order_id`, `quantity` and `limit`.}
 #'   \item{`journal`}{The path of the journal.}
+#'   \item{`currency`}{The run's currency, its market's.}
 #' }
 #'
 #' @details
@@ -147,7 +148,8 @@
 #'   hold(),
 #'   list("005930" = bars),
 #'   journal = tempfile(fileext = ".jsonl"),
-#'   commission = 0.00015
+#'   commission = 0.00015,
+#'   market = "kr"
 #' )
 #' result
 #' result$orders
@@ -182,7 +184,9 @@ trade <- function(
   max_order_value = NULL,
   max_position = NULL,
   max_gross_exposure = NULL,
-  max_orders_per_minute = NULL
+  max_orders_per_minute = NULL,
+  market = NULL,
+  price_rule = NULL
 ) {
   own <- NULL
   if (is.character(broker)) {
@@ -204,7 +208,13 @@ trade <- function(
       given(max_orders_per_minute = max_orders_per_minute)
     )
   } else {
-    given(stamp = stamp, slippage_ticks = slippage_ticks, scale = scale)
+    given(
+      stamp = stamp,
+      slippage_ticks = slippage_ticks,
+      scale = scale,
+      market = market,
+      price_rule = price_rule
+    )
   }
   if (length(wrong) > 0) {
     stop(
@@ -262,10 +272,15 @@ trade <- function(
     if (inherits(result, "error")) {
       stop(result)
     }
-    return(structure(c(result, journal = path), class = "ratl_trade"))
+    return(trade_result(result, path))
   }
   stamp <- stamp %||% "open"
   check_string(stamp, "stamp")
+  market <- market %||% "us"
+  check_string(market, "market")
+  if (!is.null(price_rule)) {
+    check_string(price_rule, "price_rule")
+  }
   if (interval != "1d") {
     stop(
       "interval '",
@@ -285,7 +300,9 @@ trade <- function(
     MoreArgs = list(interval, stamp, scale %||% 4)
   )
   settings <- make_settings(
-    exact$cash %||% "100000000",
+    market,
+    price_rule,
+    exact$cash,
     exact$commission %||% "0",
     exact$min_commission %||% "0",
     exact$sell_tax %||% "0",
@@ -302,7 +319,13 @@ trade <- function(
     path,
     exact$limit_offset
   )
-  structure(c(result, journal = path), class = "ratl_trade")
+  trade_result(result, path)
+}
+
+# What `trade()` returns: the run's list with the journal before the currency.
+trade_result <- function(result, path) {
+  result <- append(result, list(journal = path), length(result) - 1)
+  structure(result, class = "ratl_trade")
 }
 
 # Calls `run` with handlers that return NULL, or TRUE to end the run after an
@@ -369,7 +392,7 @@ print.ratl_trade <- function(x, ...) {
   if (is.null(x$orders)) {
     cat("Refused: ", number(x$refused), "\n", sep = "")
     if (!is.null(x$cash)) {
-      cat("Cash: ", number(x$cash), "\n", sep = "")
+      cat("Cash: ", number(x$cash), " ", x$currency, "\n", sep = "")
     }
     cat("Open orders of others: ", number(nrow(x$open_orders)), "\n", sep = "")
     return(invisible(x))
@@ -388,7 +411,7 @@ print.ratl_trade <- function(x, ...) {
     "\n",
     sep = ""
   )
-  cat("Cash: ", number(x$cash), " KRW\n", sep = "")
+  cat("Cash: ", number(x$cash), " ", x$currency, "\n", sep = "")
   cat("Positions: ", held, "\n", sep = "")
   invisible(x)
 }

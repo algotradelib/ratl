@@ -1,7 +1,7 @@
 #' Backtest a strategy
 #'
 #' Replays `data` through a strategy, bar by bar, and reports what it traded and
-#' earned. Every symbol is a KRX stock in KRW.
+#' earned.
 #'
 #' @param strategy A strategy object, made by a [strategy()] such as
 #'   `momentum()`, or a list with the same handlers.
@@ -16,12 +16,14 @@
 #'   `"1h"`, `"1d"`, `"1w"` or `"1mo"`, for example.
 #' @param stamp `"open"` if a bar's time is its period's start, `"close"` if its
 #'   end.
-#' @param cash Starting cash, KRW.
+#' @param cash Starting cash; `NULL` is 100,000, or 100,000,000 on a market in
+#'   KRW.
 #'   This and the costs are numbers, exact to 15 digits, or decimal text.
 #' @param commission Commission rate on every fill: 0.00015 is 0.015 %.
-#' @param min_commission Minimum commission per fill, KRW.
+#' @param min_commission Minimum commission per fill.
 #' @param sell_tax Tax rate on sales.
 #' @param slippage_ticks Price ticks against the order on each fill.
+#'   They do nothing where the market has none: see `price_rule`.
 #' @param scale Decimal places kept in prices and volumes.
 #' @param shorts Whether a sale may sell shares not held; if not, it is refused
 #'   whole. No borrowing cost or margin is modelled.
@@ -31,6 +33,15 @@
 #'   which is optimistic.
 #' @param periods_per_year Periods in a year for `annualized_sharpe`; `NULL`
 #'   counts them from the equity curve.
+#' @param market The market of every symbol: `"us"` (USD), `"kr"` (KRX stocks in
+#'   KRW), `"crypto"` (KRW) or `"crypto-usdt"` (USDT).
+#'   It decides the currency, the trading session, the default cash and the
+#'   prices an order may have: KRX's ticks on `"kr"`, any price on the others.
+#'   Quantities are whole numbers on each.
+#' @param price_rule `"us-equity"` puts `"us"` on the US equity grid: $0.01 from
+#'   $1, $0.0001 below.
+#'   Limits are rounded onto it, and `slippage_ticks` steps on it.
+#'   `NULL` is the market's own.
 #'
 #' @return A list of class `ratl_backtest`.
 #'   A time is the end of a bar's period, `POSIXct` in UTC, and a figure the run
@@ -51,7 +62,7 @@
 #'     root of `periods_per_year`, and that number.
 #'     Counted from a run much shorter than a year, it can be inflated.}
 #'   \item{`turnover`}{Everything traded, divided by the opening equity.}
-#'   \item{`commission_paid`, `tax_paid`, `slippage_paid`}{Costs, KRW.}
+#'   \item{`commission_paid`, `tax_paid`, `slippage_paid`}{Costs.}
 #'   \item{`rejected`}{A data frame of targets that gave no order: `symbol` and
 #'     `reason`.}
 #'   \item{`refused`}{A data frame of orders refused by a limit: `symbol`,
@@ -73,6 +84,7 @@
 #'     `buying_power_is_ledger_cash`}{Always `TRUE`: fills are not capped by the
 #'     volume, the bars' exchange is not known, every share held can be sold, and
 #'     cash settles at once.}
+#'   \item{`currency`}{The currency of every amount, the market's.}
 #' }
 #'
 #' @details
@@ -105,7 +117,8 @@
 #' result <- backtest(
 #'   momentum(quantity = 1000),
 #'   list("005930" = bars),
-#'   commission = 0.00015
+#'   commission = 0.00015,
+#'   market = "kr"
 #' )
 #' result
 #' result$fills
@@ -114,7 +127,7 @@ backtest <- function(
   data,
   interval = "1d",
   stamp = "open",
-  cash = 1e8,
+  cash = NULL,
   commission = 0,
   min_commission = 0,
   sell_tax = 0,
@@ -122,7 +135,9 @@ backtest <- function(
   scale = 4,
   shorts = FALSE,
   fill = "next-open",
-  periods_per_year = NULL
+  periods_per_year = NULL,
+  market = "us",
+  price_rule = NULL
 ) {
   check_data(data)
   if (length(data) == 0) {
@@ -141,7 +156,9 @@ backtest <- function(
     scale = scale,
     shorts = shorts,
     fill = fill,
-    periods_per_year = periods_per_year
+    periods_per_year = periods_per_year,
+    market = market,
+    price_rule = price_rule
   )
   run$feed(data)
   run$finish()
@@ -166,7 +183,9 @@ print.ratl_backtest <- function(x, ...) {
       x$opening_equity,
       " to ",
       x$closing_equity,
-      " KRW\n",
+      " ",
+      x$currency,
+      "\n",
       sep = ""
     )
     cat("Return: ", percent(x$total_return), "\n", sep = "")

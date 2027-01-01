@@ -45,8 +45,8 @@ make_series <- function(symbol, bars, interval, stamp, scale) {
     .Call(`_ratl_make_series`, symbol, bars, interval, stamp, scale)
 }
 
-make_settings <- function(cash, commission, min_commission, sell_tax, slippage_ticks, shorts, fill, periods_per_year) {
-    .Call(`_ratl_make_settings`, cash, commission, min_commission, sell_tax, slippage_ticks, shorts, fill, periods_per_year)
+make_settings <- function(market, price_rule, cash, commission, min_commission, sell_tax, slippage_ticks, shorts, fill, periods_per_year) {
+    .Call(`_ratl_make_settings`, market, price_rule, cash, commission, min_commission, sell_tax, slippage_ticks, shorts, fill, periods_per_year)
 }
 
 trade_mock <- function(strategy, series, settings, warmup, journal, limit_offset) {

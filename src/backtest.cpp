@@ -57,6 +57,7 @@ Rcpp::List to_list(const Result& r) {
   d["sellable_is_whole_holding"] = r.sellable_is_whole_holding;
   d["buying_power_is_ledger_cash"] = r.buying_power_is_ledger_cash;
   d["periods_per_year"] = number(r.periods_per_year);
+  d["currency"] = r.currency;
   d.attr("class") = "ratl_backtest";
   return d;
 }
@@ -74,7 +75,7 @@ SEXP replay_new(
   const std::string& stamp
 ) {
   const auto kept = ratl::with_places(strategy);
-  auto replay = std::make_unique<ratl::Replay>(kept, symbols, *Rcpp::XPtr<ratl::Settings>(settings), interval, stamp);
+  auto replay = ratl::make_replay(kept, symbols, *Rcpp::XPtr<ratl::Settings>(settings), interval, stamp);
   return Rcpp::XPtr<ratl::Replay>(replay.release(), true, R_NilValue, kept);
 }
 
@@ -105,7 +106,8 @@ void replay_feed_bars(SEXP replay, const std::vector<int>& symbol, SEXP bars, SE
     block.symbol.push_back(static_cast<std::size_t>(symbol[i] - 1));
     block.bars.push_back(
       ratl::bar_of(
-        columns.time[i], columns.open[i], columns.high[i], columns.low[i], columns.close[i], columns.volume[i], s, i
+        columns.time[i], columns.open[i], columns.high[i], columns.low[i], columns.close[i], columns.volume[i], s,
+        i + ratl::Package::first_row
       )
     );
     block.ends.push_back(ratl::atl::bar_period_end(block.bars.back(), run.interval(), run.stamp()));

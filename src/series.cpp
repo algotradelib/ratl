@@ -1,5 +1,5 @@
 #include <ratl/arrays.hpp>
-#include <ratl/series.hpp>
+#include <ratl/package.hpp>
 
 #include <limits>
 #include <memory>
@@ -21,21 +21,29 @@ SEXP make_series(
   for (std::size_t i = 0; i < n; ++i) {
     series->bars.push_back(
       ratl::bar_of(
-        columns.time[i], columns.open[i], columns.high[i], columns.low[i], columns.close[i], columns.volume[i], s, i
+        columns.time[i], columns.open[i], columns.high[i], columns.low[i], columns.close[i], columns.volume[i], s,
+        i + ratl::Package::first_row
       )
     );
   }
-  ratl::order_series(*series);
+  ratl::order_series(*series, ratl::Package::first_row);
   return Rcpp::XPtr<ratl::Series>(series.release());
 }
 
 // [[Rcpp::export(rng = false)]]
 SEXP make_settings(
-  const std::string& cash, const std::string& commission, const std::string& min_commission,
-  const std::string& sell_tax, SEXP slippage_ticks, bool shorts, const std::string& fill, SEXP periods_per_year
+  const std::string& market, const Rcpp::Nullable<std::string>& price_rule, const Rcpp::Nullable<std::string>& cash,
+  const std::string& commission, const std::string& min_commission, const std::string& sell_tax, SEXP slippage_ticks,
+  bool shorts, const std::string& fill, SEXP periods_per_year
 ) {
   ratl::Settings settings;
-  settings.cash = cash;
+  settings.market = market;
+  if (price_rule.isNotNull()) {
+    settings.price_rule = Rcpp::as<std::string>(price_rule.get());
+  }
+  if (cash.isNotNull()) {
+    settings.cash = Rcpp::as<std::string>(cash.get());
+  }
   settings.commission = commission;
   settings.min_commission = min_commission;
   settings.sell_tax = sell_tax;

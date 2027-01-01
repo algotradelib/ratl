@@ -152,11 +152,13 @@ BEGIN_RCPP
 END_RCPP
 }
 // make_settings
-SEXP make_settings(const std::string& cash, const std::string& commission, const std::string& min_commission, const std::string& sell_tax, SEXP slippage_ticks, bool shorts, const std::string& fill, SEXP periods_per_year);
-RcppExport SEXP _ratl_make_settings(SEXP cashSEXP, SEXP commissionSEXP, SEXP min_commissionSEXP, SEXP sell_taxSEXP, SEXP slippage_ticksSEXP, SEXP shortsSEXP, SEXP fillSEXP, SEXP periods_per_yearSEXP) {
+SEXP make_settings(const std::string& market, const Rcpp::Nullable<std::string>& price_rule, const Rcpp::Nullable<std::string>& cash, const std::string& commission, const std::string& min_commission, const std::string& sell_tax, SEXP slippage_ticks, bool shorts, const std::string& fill, SEXP periods_per_year);
+RcppExport SEXP _ratl_make_settings(SEXP marketSEXP, SEXP price_ruleSEXP, SEXP cashSEXP, SEXP commissionSEXP, SEXP min_commissionSEXP, SEXP sell_taxSEXP, SEXP slippage_ticksSEXP, SEXP shortsSEXP, SEXP fillSEXP, SEXP periods_per_yearSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::traits::input_parameter< const std::string& >::type cash(cashSEXP);
+    Rcpp::traits::input_parameter< const std::string& >::type market(marketSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::Nullable<std::string>& >::type price_rule(price_ruleSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::Nullable<std::string>& >::type cash(cashSEXP);
     Rcpp::traits::input_parameter< const std::string& >::type commission(commissionSEXP);
     Rcpp::traits::input_parameter< const std::string& >::type min_commission(min_commissionSEXP);
     Rcpp::traits::input_parameter< const std::string& >::type sell_tax(sell_taxSEXP);
@@ -164,7 +166,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type shorts(shortsSEXP);
     Rcpp::traits::input_parameter< const std::string& >::type fill(fillSEXP);
     Rcpp::traits::input_parameter< SEXP >::type periods_per_year(periods_per_yearSEXP);
-    rcpp_result_gen = Rcpp::wrap(make_settings(cash, commission, min_commission, sell_tax, slippage_ticks, shorts, fill, periods_per_year));
+    rcpp_result_gen = Rcpp::wrap(make_settings(market, price_rule, cash, commission, min_commission, sell_tax, slippage_ticks, shorts, fill, periods_per_year));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -271,7 +273,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ratl_login_document", (DL_FUNC) &_ratl_login_document, 3},
     {"_ratl_trade_r", (DL_FUNC) &_ratl_trade_r, 11},
     {"_ratl_make_series", (DL_FUNC) &_ratl_make_series, 5},
-    {"_ratl_make_settings", (DL_FUNC) &_ratl_make_settings, 8},
+    {"_ratl_make_settings", (DL_FUNC) &_ratl_make_settings, 10},
     {"_ratl_trade_mock", (DL_FUNC) &_ratl_trade_mock, 6},
     {"_ratl_ctx_now", (DL_FUNC) &_ratl_ctx_now, 1},
     {"_ratl_ctx_target", (DL_FUNC) &_ratl_ctx_target, 3},

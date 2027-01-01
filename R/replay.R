@@ -33,7 +33,7 @@
 #' )
 #' hold <- strategy("Hold", on_bar = function(ctx, bar) ctx$target(bar$symbol, 10))
 #'
-#' run <- replay(hold(), symbols = "005930")
+#' run <- replay(hold(), symbols = "005930", market = "kr")
 #' run$feed(list("005930" = bars[1:2, ]))
 #' run$feed(list("005930" = bars[3:4, ]))
 #' run$finish()
@@ -42,7 +42,7 @@ replay <- function(
   symbols,
   interval = "1d",
   stamp = "open",
-  cash = 1e8,
+  cash = NULL,
   commission = 0,
   min_commission = 0,
   sell_tax = 0,
@@ -50,7 +50,9 @@ replay <- function(
   scale = 4,
   shorts = FALSE,
   fill = "next-open",
-  periods_per_year = NULL
+  periods_per_year = NULL,
+  market = "us",
+  price_rule = NULL
 ) {
   if (!is.character(symbols) || anyNA(symbols) || !all(nzchar(symbols))) {
     stop("`symbols` is strings, such as \"005930\"", call. = FALSE)
@@ -58,11 +60,17 @@ replay <- function(
   check_string(interval, "interval")
   check_string(stamp, "stamp")
   check_string(fill, "fill")
+  check_string(market, "market")
+  if (!is.null(price_rule)) {
+    check_string(price_rule, "price_rule")
+  }
   if (!isTRUE(shorts) && !isFALSE(shorts)) {
     stop("`shorts` is TRUE or FALSE", call. = FALSE)
   }
   settings <- make_settings(
-    decimal_text(cash, "cash"),
+    market,
+    price_rule,
+    if (!is.null(cash)) decimal_text(cash, "cash"),
     decimal_text(commission, "commission"),
     decimal_text(min_commission, "min_commission"),
     decimal_text(sell_tax, "sell_tax"),

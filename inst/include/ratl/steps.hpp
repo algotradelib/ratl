@@ -547,6 +547,7 @@ TradeResult run_steps(
   out.ending = std::move(ended.ending);
   out.refused = ended.refused;
   out.cash = ended.cash;
+  out.currency = settings.currency_.str();
   out.open_orders = on_symbols(); // the run's own are gone
   return out;
 }

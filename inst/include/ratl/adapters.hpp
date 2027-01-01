@@ -1,10 +1,13 @@
 #pragma once
 
 #include <ratl/arrays.hpp>
-#include <ratl/views.hpp>
+#include <ratl/package.hpp>
 
 #include <algorithm>
 #include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
 
 namespace ratl {
 
@@ -20,9 +23,10 @@ inline Rcpp::List with_places(Rcpp::List strategy) {
  * The R objects one run hands to every call. The replay's external pointer owns `kept`, so that R can free a replay
  * its own strategy refers to; a preserved object would never be freed.
  */
-struct Handlers {
+struct Handlers : Package {
   using Function = Rcpp::Function_Impl<Rcpp::NoProtectStorage>;
 
+  std::unordered_map<std::string, atl::InstrumentId> ids; // `ctx` refers to it
   Rcpp::Vector<VECSXP, Rcpp::NoProtectStorage> kept;
   SEXP ctx_obj;
   Context* ctx;
@@ -35,9 +39,9 @@ struct Handlers {
 
   /** @param strategy The list `with_places()` made; the caller keeps it. */
   explicit Handlers(
-    const Rcpp::List& strategy, const std::unordered_map<std::string, atl::InstrumentId>& ids, atl::Currency currency
+    const Rcpp::List& strategy, std::unordered_map<std::string, atl::InstrumentId> symbols, atl::Currency currency
   )
-  : kept(static_cast<SEXP>(strategy)) {
+  : ids(std::move(symbols)), kept(static_cast<SEXP>(strategy)) {
     const Rcpp::XPtr<Context> pointer(new Context(&ids, std::move(currency)));
     ctx = pointer.get();
     kept["ctx"] = Rcpp::Function("new_ctx", "ratl")(pointer);
@@ -58,14 +62,6 @@ struct Handlers {
     on_bar = method("on_bar");
     on_bars = method("on_bars");
     on_stop = method("on_stop");
-    if (on_bar.has_value() == on_bars.has_value()) {
-      throw std::invalid_argument(
-        takes_bar() ?
-          "a strategy defines on_bar or on_bars, not both: on_bar receives each bar, "
-          "on_bars every instrument's bar for a period at once" :
-          "a strategy must define on_bar(ctx, bar) or on_bars(ctx, bars)"
-      );
-    }
     const auto call_of = [&](const char* name) -> SEXP {
       if (!kept.containsElementNamed(name)) {
         return R_NilValue;
@@ -89,6 +85,18 @@ struct Handlers {
 
   Handlers(const Handlers&) = delete;
   Handlers& operator=(const Handlers&) = delete;
+
+  /** @throws std::invalid_argument unless the strategy has one of `on_bar` and `on_bars`. */
+  void check() const {
+    if (on_bar.has_value() == on_bars.has_value()) {
+      throw std::invalid_argument(
+        takes_bar() ?
+          "a strategy defines on_bar or on_bars, not both: on_bar receives each bar, "
+          "on_bars every instrument's bar for a period at once" :
+          "a strategy must define on_bar(ctx, bar) or on_bars(ctx, bars)"
+      );
+    }
+  }
 
   bool takes_bar() const {
     return on_bar.has_value();

@@ -23,7 +23,9 @@ trade(
   max_order_value = NULL,
   max_position = NULL,
   max_gross_exposure = NULL,
-  max_orders_per_minute = NULL
+  max_orders_per_minute = NULL,
+  market = NULL,
+  price_rule = NULL
 )
 }
 \arguments{
@@ -58,8 +60,8 @@ targets and orders on them are not sent.}
 \item{interval}{\code{"1d"} on the mock.
 At a broker, one it gives bars for, from \code{"1m"} to \code{"4h"} or \code{"1d"}.}
 
-\item{stamp, slippage_ticks, scale}{As for \code{\link[=backtest]{backtest()}}, whose defaults hold;
-the mock only.}
+\item{stamp, slippage_ticks, scale, market, price_rule}{As for \code{\link[=backtest]{backtest()}}, whose
+defaults hold; the mock only.}
 
 \item{cash, commission, min_commission, sell_tax}{As for \code{\link[=backtest]{backtest()}} on the
 mock, whose defaults hold.
@@ -98,7 +100,7 @@ accepted: \code{time}, \code{symbol}, \code{side}, \code{order_id}, \code{quanti
 \item{\code{refused}}{How many orders the run's checks or the broker refused,
 such as a buy above the cash left, or a target \code{limit_offset} could not
 price. An order asked for again at the next bar counts again.}
-\item{\code{cash}}{The cash at the end, KRW.
+\item{\code{cash}}{The cash at the end.
 At a broker, with \verb{cash =}, the run's cash as last booked; else \code{NULL}.}
 \item{\code{positions}}{The shares held at the end, a numeric vector named by
 symbol. \code{NULL} at a broker.}
@@ -106,6 +108,7 @@ symbol. \code{NULL} at a broker.}
 own resting on its symbols at the end, which it left: \code{symbol}, \code{side},
 \code{order_id}, \code{quantity} and \code{limit}.}
 \item{\code{journal}}{The path of the journal.}
+\item{\code{currency}}{The run's currency, its market's.}
 }
 }
 \description{
@@ -187,7 +190,8 @@ result <- trade(
   hold(),
   list("005930" = bars),
   journal = tempfile(fileext = ".jsonl"),
-  commission = 0.00015
+  commission = 0.00015,
+  market = "kr"
 )
 result
 result$orders

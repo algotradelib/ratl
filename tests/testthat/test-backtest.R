@@ -1,6 +1,11 @@
 test_that("each fill rule gives its own price", {
   run <- function(...) {
-    backtest(targets(c(10, NA, 0)), list("005930" = distinct), ...)
+    backtest(
+      targets(c(10, NA, 0)),
+      list("005930" = distinct),
+      ...,
+      market = "kr"
+    )
   }
   open <- run()
   expect_identical(open$fills$price, c(111, 133))
@@ -33,7 +38,8 @@ test_that("costs are charged and reported", {
     commission = 0.001,
     min_commission = "1500",
     sell_tax = "0.002",
-    slippage_ticks = 1
+    slippage_ticks = 1,
+    market = "kr"
   )
   # A tick is 10 won here. The buy's 0.1 % is 1,201, so the minimum holds.
   expect_identical(result$fills$price, c(12010, 11990))
@@ -60,7 +66,7 @@ test_that("ctx and bar show the run as the strategy sees it", {
   watch$on_stop <- function(ctx) seen$stop <<- ctx$now
   missing <- distinct
   missing$open[3] <- NaN
-  backtest(watch(), list("005930" = missing))
+  backtest(watch(), list("005930" = missing), market = "kr")
   expect_identical(seen$start, .POSIXct(0, "UTC"))
   expect_identical(seen$position, c(0, 10, 10, 10))
   expect_identical(seen$cash, 1e8 - c(0, 1110, 1110, 1110))
@@ -100,7 +106,8 @@ test_that("orders fill at their limit, and a refused one leaves nothing", {
         ctx$sell("005930", 6, limit = 136.4)
       }
     }),
-    list("005930" = transform(distinct, low = low - 5))
+    list("005930" = transform(distinct, low = low - 5)),
+    market = "kr"
   )
   expect_identical(result$fills$quantity, c(3, 1, 2, 6))
   expect_setequal(result$fills$price, c(111, 119, 122, 137))
@@ -197,11 +204,37 @@ test_that("times are the same instants in any zone and storage", {
   )
 })
 
+test_that("the market decides prices, cash and currency", {
+  run <- function(...) {
+    n <- 0
+    once <- function(ctx, bar) {
+      n <<- n + 1
+      if (n == 1) {
+        ctx$buy(bar$symbol, 1, limit = 99.99)
+      } else if (n == 2) {
+        ctx$sell(bar$symbol, 1)
+      }
+    }
+    data <- list(SPY = bars(c(100, 100, 100), c(100, 90, 100)))
+    result <- backtest(list(on_bar = once), data, slippage_ticks = 1, ...)
+    list(result$fills$price, result$opening_equity, result$currency)
+  }
+  expect_identical(run(), list(c(99.99, 100), "100000", "USD"))
+  expect_identical(
+    run(price_rule = "us-equity"),
+    list(c(99.99, 99.99), "100000", "USD")
+  )
+  expect_identical(run(market = "kr"), list(c(99, 99), "100000000", "KRW"))
+  expect_error(run(market = "jp"), "unknown market 'jp'")
+  expect_error(run(market = "kr", price_rule = "us-equity"), "for market 'us'")
+})
+
 test_that("settings are read exactly, or refused", {
   old <- options(OutDec = ",", scipen = -9)
   on.exit(options(old))
   run <- function(...) backtest(targets(1000), list("005930" = distinct), ...)
-  expect_identical(run(commission = 0.00015)$fills$commission, 16)
+  korean <- run(commission = 0.00015, market = "kr")
+  expect_identical(korean$fills$commission, 16)
   expect_identical(run(cash = 1e15)$opening_equity, "1000000000000000")
   expect_identical(run(cash = "1000.5")$opening_equity, "1000.5")
   expect_error(run(cash = NA_real_), "`cash` is one finite number")
@@ -287,7 +320,8 @@ test_that("a result prints its figures and why it halted", {
     targets(10),
     list("005930" = weekly),
     interval = "1w",
-    fill = "next-close"
+    fill = "next-close",
+    market = "kr"
   )
   expect_match(result$halted, "'next-close'")
   expect_output(print(result), "Equity: 100000000 to 100000000 KRW.*Halted:")

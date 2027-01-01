@@ -9,7 +9,7 @@ backtest(
   data,
   interval = "1d",
   stamp = "open",
-  cash = 1e+08,
+  cash = NULL,
   commission = 0,
   min_commission = 0,
   sell_tax = 0,
@@ -17,7 +17,9 @@ backtest(
   scale = 4,
   shorts = FALSE,
   fill = "next-open",
-  periods_per_year = NULL
+  periods_per_year = NULL,
+  market = "us",
+  price_rule = NULL
 )
 }
 \arguments{
@@ -38,16 +40,18 @@ The order of the list breaks ties between bars of the same period.}
 \item{stamp}{\code{"open"} if a bar's time is its period's start, \code{"close"} if its
 end.}
 
-\item{cash}{Starting cash, KRW.
+\item{cash}{Starting cash; \code{NULL} is 100,000, or 100,000,000 on a market in
+KRW.
 This and the costs are numbers, exact to 15 digits, or decimal text.}
 
 \item{commission}{Commission rate on every fill: 0.00015 is 0.015 \%.}
 
-\item{min_commission}{Minimum commission per fill, KRW.}
+\item{min_commission}{Minimum commission per fill.}
 
 \item{sell_tax}{Tax rate on sales.}
 
-\item{slippage_ticks}{Price ticks against the order on each fill.}
+\item{slippage_ticks}{Price ticks against the order on each fill.
+They do nothing where the market has none: see \code{price_rule}.}
 
 \item{scale}{Decimal places kept in prices and volumes.}
 
@@ -61,6 +65,17 @@ which is optimistic.}
 
 \item{periods_per_year}{Periods in a year for \code{annualized_sharpe}; \code{NULL}
 counts them from the equity curve.}
+
+\item{market}{The market of every symbol: \code{"us"} (USD), \code{"kr"} (KRX stocks in
+KRW), \code{"crypto"} (KRW) or \code{"crypto-usdt"} (USDT).
+It decides the currency, the trading session, the default cash and the
+prices an order may have: KRX's ticks on \code{"kr"}, any price on the others.
+Quantities are whole numbers on each.}
+
+\item{price_rule}{\code{"us-equity"} puts \code{"us"} on the US equity grid: $0.01 from
+$1, $0.0001 below.
+Limits are rounded onto it, and \code{slippage_ticks} steps on it.
+\code{NULL} is the market's own.}
 }
 \value{
 A list of class \code{ratl_backtest}.
@@ -82,7 +97,7 @@ exact decimal text.}
 root of \code{periods_per_year}, and that number.
 Counted from a run much shorter than a year, it can be inflated.}
 \item{\code{turnover}}{Everything traded, divided by the opening equity.}
-\item{\code{commission_paid}, \code{tax_paid}, \code{slippage_paid}}{Costs, KRW.}
+\item{\code{commission_paid}, \code{tax_paid}, \code{slippage_paid}}{Costs.}
 \item{\code{rejected}}{A data frame of targets that gave no order: \code{symbol} and
 \code{reason}.}
 \item{\code{refused}}{A data frame of orders refused by a limit: \code{symbol},
@@ -104,11 +119,12 @@ chosen today flatter the past.}
 \code{buying_power_is_ledger_cash}}{Always \code{TRUE}: fills are not capped by the
 volume, the bars' exchange is not known, every share held can be sold, and
 cash settles at once.}
+\item{\code{currency}}{The currency of every amount, the market's.}
 }
 }
 \description{
 Replays \code{data} through a strategy, bar by bar, and reports what it traded and
-earned. Every symbol is a KRX stock in KRW.
+earned.
 }
 \details{
 An error in the strategy reaches the caller as it is.
@@ -138,7 +154,8 @@ momentum$on_bar <- function(ctx, bar) {
 result <- backtest(
   momentum(quantity = 1000),
   list("005930" = bars),
-  commission = 0.00015
+  commission = 0.00015,
+  market = "kr"
 )
 result
 result$fills

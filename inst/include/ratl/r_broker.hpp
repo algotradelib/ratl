@@ -779,8 +779,8 @@ TradeResult trade_r_as(
     }
   );
 
-  const auto ids = ids_of(run);
-  Handlers handlers(strategy, ids, run.currency_);
+  Handlers handlers(strategy, ids_of(run), run.currency_);
+  handlers.check();
   const RunLock lock(lock_folder_of(asked), name + "-" + env);
   const auto account = client->operations().connect(env);
   const auto scope = atl::network::token_identity(name, env, account);
