@@ -11,8 +11,8 @@ coverage](https://codecov.io/gh/algotradelib/ratl/graph/badge.svg)](https://app.
 <!-- badges: end -->
 
 Write a trading strategy in R, backtest it on historical bars, and run
-it on a mock broker. The replay, the trading loop, the fills and the
-costs run in the
+it on a mock broker or a real one. The replay, the trading loop, the
+fills and the costs run in the
 [algotradelib](https://github.com/algotradelib/algotradelib) C++
 library.
 
@@ -25,9 +25,7 @@ You can install the development version of ratl like so:
 remotes::install_github("algotradelib/ratl")
 ```
 
-It needs OpenSSL 3.0 or later: `libssl-dev` on Debian and Ubuntu,
-`openssl-devel` on Fedora, `openssl@3` with Homebrew. On Windows, Rtools
-has it.
+It needs OpenSSL 3.0 or later.
 
 ## Usage
 
