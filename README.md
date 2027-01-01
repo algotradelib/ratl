@@ -69,7 +69,8 @@ bars <- data.frame(
 result <- backtest(
   momentum(quantity = 1000),
   list("005930" = bars),
-  commission = 0.00015
+  commission = 0.00015,
+  market = "kr"
 )
 result
 #> <ratl_backtest>
@@ -96,7 +97,8 @@ result$fills
 run <- replay(
   momentum(quantity = 1000),
   symbols = "005930",
-  commission = 0.00015
+  commission = 0.00015,
+  market = "kr"
 )
 run$feed(list("005930" = bars[1:3, ]))
 run$feed(list("005930" = bars[4:6, ]))
@@ -117,7 +119,8 @@ trade(
   momentum(quantity = 1000),
   list("005930" = bars),
   journal = tempfile(fileext = ".jsonl"),
-  commission = 0.00015
+  commission = 0.00015,
+  market = "kr"
 )
 #> <ratl_trade>
 #> Ending: clean

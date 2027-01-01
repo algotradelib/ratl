@@ -51,7 +51,8 @@ result <- backtest(
   momentum(),
   list("005930" = bars),
   commission = 0.00015,
-  sell_tax = 0.002
+  sell_tax = 0.002,
+  market = "kr"
 )
 ```
 
