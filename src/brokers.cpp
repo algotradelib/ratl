@@ -18,7 +18,7 @@ Rcpp::List trade_broker(
   const Rcpp::List& amounts, SEXP max_orders_per_minute, const std::string& lock_folder
 ) {
   auto asked = ratl::broker_run(env, symbols, interval, journal, warmup, amounts, max_orders_per_minute, lock_folder);
-  asked.broker = broker;
+  asked.broker_ = broker;
   const auto kept = ratl::with_places(strategy);
   return ratl::to_list(ratl::trade_at_broker(kept, asked));
 }

@@ -14,13 +14,13 @@ namespace {
 ratl::RunTime test_time(const Rcpp::List& time) {
   const auto now = std::make_shared<ratl::TimePoint>(std::chrono::seconds(Rcpp::as<int>(time["start"])));
   ratl::RunTime out;
-  out.now = [now] {
+  out.now_ = [now] {
     return *now;
   };
-  out.monotonic = [now] {
+  out.monotonic_ = [now] {
     return std::chrono::steady_clock::time_point(now->time_since_epoch());
   };
-  out.sleep = [now, tick = Rcpp::Function(static_cast<SEXP>(time["tick"]))](std::chrono::nanoseconds duration) {
+  out.sleep_ = [now, tick = Rcpp::Function(static_cast<SEXP>(time["tick"]))](std::chrono::nanoseconds duration) {
     *now += std::chrono::duration_cast<ratl::TimePoint::duration>(duration);
     tick(ratl::to_seconds(ratl::to_ns(*now)));
   };

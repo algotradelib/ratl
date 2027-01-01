@@ -22,28 +22,28 @@ namespace ratl {
 inline Rcpp::List to_list(const TradeResult& r) {
   using Rcpp::_;
   Rcpp::List d;
-  d["ending"] = r.ending;
+  d["ending"] = r.ending_;
   d["fills"] = R_NilValue;
   d["orders"] = R_NilValue;
-  d["refused"] = r.refused;
+  d["refused"] = r.refused_;
   d["cash"] = R_NilValue;
   d["positions"] = R_NilValue;
-  if (r.cash) {
-    d["cash"] = *r.cash;
+  if (r.cash_) {
+    d["cash"] = *r.cash_;
   }
-  if (r.market_read) {
+  if (r.market_read_) {
     d["fills"] = Rcpp::DataFrame::create(
-      _["time"] = times(r.fill_time), _["symbol"] = r.fill_symbol, _["side"] = r.fill_side,
-      _["order_id"] = r.fill_order_id, _["quantity"] = array(r.fill_quantity), _["price"] = array(r.fill_price),
-      _["commission"] = array(r.fill_commission), _["tax"] = array(r.fill_tax)
+      _["time"] = times(r.fill_time_), _["symbol"] = r.fill_symbol_, _["side"] = r.fill_side_,
+      _["order_id"] = r.fill_order_id_, _["quantity"] = array(r.fill_quantity_), _["price"] = array(r.fill_price_),
+      _["commission"] = array(r.fill_commission_), _["tax"] = array(r.fill_tax_)
     );
     d["orders"] = Rcpp::DataFrame::create(
-      _["time"] = times(r.order_time), _["symbol"] = r.order_symbol, _["side"] = r.order_side,
-      _["order_id"] = r.order_id, _["quantity"] = array(r.order_quantity), _["status"] = r.order_status
+      _["time"] = times(r.order_time_), _["symbol"] = r.order_symbol_, _["side"] = r.order_side_,
+      _["order_id"] = r.order_id_, _["quantity"] = array(r.order_quantity_), _["status"] = r.order_status_
     );
     std::vector<std::string> symbols;
     std::vector<double> held;
-    for (const auto& [symbol, quantity] : r.positions) {
+    for (const auto& [symbol, quantity] : r.positions_) {
       symbols.push_back(symbol);
       held.push_back(quantity);
     }
@@ -53,17 +53,17 @@ inline Rcpp::List to_list(const TradeResult& r) {
   }
   std::vector<std::string> symbol, side, order_id;
   std::vector<double> quantity, limit;
-  for (const auto& order : r.open_orders) {
-    symbol.push_back(order.symbol);
-    side.push_back(order.side);
-    order_id.push_back(order.order_id);
-    quantity.push_back(to_double(order.quantity));
-    limit.push_back(order.limit ? to_double(*order.limit) : NA_REAL);
+  for (const auto& order : r.open_orders_) {
+    symbol.push_back(order.symbol_);
+    side.push_back(order.side_);
+    order_id.push_back(order.order_id_);
+    quantity.push_back(to_double(order.quantity_));
+    limit.push_back(order.limit_ ? to_double(*order.limit_) : NA_REAL);
   }
   d["open_orders"] = Rcpp::DataFrame::create(
     _["symbol"] = symbol, _["side"] = side, _["order_id"] = order_id, _["quantity"] = quantity, _["limit"] = limit
   );
-  d["currency"] = r.currency;
+  d["currency"] = r.currency_;
   return d;
 }
 
@@ -236,17 +236,17 @@ inline BrokerRun broker_run(
 ) {
   constexpr int most = std::numeric_limits<int>::max();
   BrokerRun asked;
-  asked.interval = interval;
-  asked.journal = journal;
+  asked.interval_ = interval;
+  asked.journal_ = journal;
   if (env.isNotNull()) {
-    asked.env = Rcpp::as<std::string>(env.get());
+    asked.env_ = Rcpp::as<std::string>(env.get());
   }
-  asked.symbols = symbols;
-  asked.warmup = static_cast<int>(whole_of(warmup, "warmup", most));
+  asked.symbols_ = symbols;
+  asked.warmup_ = static_cast<int>(whole_of(warmup, "warmup", most));
   if (amounts.size() > 0) {
     const std::vector<std::string> names = amounts.names();
     for (std::size_t i = 0; i < names.size(); ++i) {
-      asked.amounts[names[i]] = Rcpp::as<std::string>(amounts[i]);
+      asked.amounts_[names[i]] = Rcpp::as<std::string>(amounts[i]);
     }
   }
   if (!Rf_isNull(max_orders_per_minute)) {
@@ -254,9 +254,9 @@ inline BrokerRun broker_run(
     if (orders < 0) {
       throw std::invalid_argument("max_orders_per_minute is 0 or more");
     }
-    asked.max_orders_per_minute = static_cast<std::size_t>(orders);
+    asked.max_orders_per_minute_ = static_cast<std::size_t>(orders);
   }
-  asked.lock_folder = lock_folder;
+  asked.lock_folder_ = lock_folder;
   return asked;
 }
 
@@ -269,7 +269,7 @@ template <class Trade>
 TradeResult at_market(
   const Rcpp::List& strategy, const atl::BrokerMarket& market, const BrokerRun& asked, Trade trade
 ) {
-  Handlers handlers(strategy, ids_of(market, asked.symbols), atl::Currency(std::string(market.currency_)));
+  Handlers handlers(strategy, ids_of(market, asked.symbols_), atl::Currency(std::string(market.currency_)));
   LiveRun run(handlers);
   return hold_back<ROnBar, ROnBars>(handlers, run, asked.amount("limit_offset"), [&](auto held) {
     return trade(std::move(held), run);
@@ -278,7 +278,7 @@ TradeResult at_market(
 
 /** @brief Trades at a built-in broker until a stop. **This places orders.** */
 inline TradeResult trade_at_broker(const Rcpp::List& strategy, const BrokerRun& asked) {
-  return at_broker(asked.broker, [&](auto tag) {
+  return at_broker(asked.broker_, [&](auto tag) {
     using Client = typename decltype(tag)::type;
     return at_market(strategy, *SetupOf<Client>::market, asked, [&asked](auto held, LiveRun& run) {
       return trade_at<Client>(std::move(held), run, asked);

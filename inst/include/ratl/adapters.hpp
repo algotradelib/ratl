@@ -56,7 +56,7 @@ struct Handlers : Package {
     };
     // fill() runs in R's C code at a broker, where copying a symbol must not throw.
     for (const auto& known : ids) {
-      bar.symbol.reserve(std::max(bar.symbol.capacity(), known.first.size()));
+      bar.symbol_.reserve(std::max(bar.symbol_.capacity(), known.first.size()));
     }
     on_start = method("on_start");
     on_bar = method("on_bar");
@@ -119,8 +119,8 @@ struct Handlers : Package {
   /** Writes `event` into the list `out`. A value the strategy has kept is replaced there, not changed. */
   void fill(SEXP out, const atl::strategy::BarEvent& event) {
     bar.fill(event);
-    SET_VECTOR_ELT(out, 0, Rcpp::wrap(bar.symbol));
-    const double numbers[] = {to_seconds(bar.time), number(bar.open), bar.high, bar.low, bar.close, bar.volume};
+    SET_VECTOR_ELT(out, 0, Rcpp::wrap(bar.symbol_));
+    const double numbers[] = {to_seconds(bar.time_), number(bar.open_), bar.high_, bar.low_, bar.close_, bar.volume_};
     for (int i = 0; i < 6; ++i) {
       SEXP value = VECTOR_ELT(out, i + 1);
       if (MAYBE_SHARED(value)) {

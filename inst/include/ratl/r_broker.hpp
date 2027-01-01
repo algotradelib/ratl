@@ -595,10 +595,10 @@ TradeResult trade_r_as(
     },
     atl::BrokerTraits<Client>::has_calendar
   );
-  stated.unique_references = Rcpp::as<bool>(broker["unique_order_references"]);
+  stated.unique_references_ = Rcpp::as<bool>(broker["unique_order_references"]);
   const auto client =
-    std::make_shared<Client>(Operations(Fields(broker["methods"]), stated.market, time.now), time.now);
-  return at_market(strategy, stated.market, asked, [&](auto held, LiveRun& run) {
+    std::make_shared<Client>(Operations(Fields(broker["methods"]), stated.market_, time.now_), time.now_);
+  return at_market(strategy, stated.market_, asked, [&](auto held, LiveRun& run) {
     return trade_at_own<Operations>(std::move(held), run, client, stated, asked, time);
   });
 }
