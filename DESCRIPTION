@@ -14,7 +14,7 @@ Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: 
-    R (>= 4.3.0)
+    R (>= 4.4.0)
 Imports: 
     askpass,
     keyring (>= 1.2.0),
