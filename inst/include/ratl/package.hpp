@@ -25,6 +25,15 @@ struct Package {
   static std::string describe(const Error&) {
     return "its strategy stopped it";
   }
+
+  /** `name = value` as R writes it. */
+  static std::string argument(const std::string& name, const std::string& value) {
+    return name + " = \"" + value + "\"";
+  }
+
+  static std::string property(const std::string& object, const std::string& name) {
+    return object + "'s " + name;
+  }
 };
 
 using Context = atl::bindings::Context<Package>;

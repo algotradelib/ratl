@@ -159,7 +159,7 @@ run <- function(
   local_mocked_bindings(
     lock_folder = function() locks,
     trade_r = function(handlers, ...) {
-      handlers$poll <- function() if (late) TRUE
+      handlers$poll <- function() if (late || isTRUE(broker$pressed)) TRUE
       live(handlers, ..., time = list(start = as.integer(start), tick = tick))
     }
   )

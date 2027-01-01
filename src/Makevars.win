@@ -1,4 +1,4 @@
 PKG_CONFIG ?= $(BINPREF)pkg-config
 OPENSSL_LIBS = $(or $(shell $(PKG_CONFIG) --libs openssl),-lssl -lcrypto -lz -lgdi32 -lcrypt32)
-PKG_CPPFLAGS = -I../inst/include -DBOOST_ENABLE_ASSERT_DEBUG_HANDLER $(shell $(PKG_CONFIG) --cflags openssl)
+PKG_CPPFLAGS = -I../inst/include -DBOOST_ENABLE_ASSERT_DEBUG_HANDLER -DRATL_BUILDING_PACKAGE $(shell $(PKG_CONFIG) --cflags openssl)
 PKG_LIBS = $(OPENSSL_LIBS) -lws2_32 -lmswsock

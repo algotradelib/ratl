@@ -165,6 +165,10 @@ private:
 struct LifecycleHandlers {
   Handlers* h;
 
+  void check() const {
+    h->check();
+  }
+
   template <class Ctx>
   SEXP on_start(Ctx& ctx) {
     return call(h->on_start, ctx);

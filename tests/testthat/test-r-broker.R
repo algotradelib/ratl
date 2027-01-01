@@ -205,6 +205,24 @@ test_that("Ctrl-C in a place sends nothing more and withdraws the rest", {
   expect_identical(made$orders$symbol, A)
 })
 
+test_that("Ctrl-C during a place, seen by nobody, sends no second order", {
+  broker <- funded
+  broker$place <- function(order) {
+    self$pressed <- TRUE
+    self$take(order)
+  }
+  made <- broker()
+  both <- function(ctx) {
+    ctx$buy(A, 1, limit = 90)
+    ctx$buy(B, 1, limit = 40)
+  }
+  result <- run(made, list("5" = both))
+  expect_identical(result$ending, "clean")
+  expect_identical(result$refused, 1)
+  expect_identical(made$orders$symbol, A)
+  expect_identical(made$orders$status, "canceled")
+})
+
 test_that("the first failure reaches the caller, whatever follows", {
   mine <- function(ctx) stop(errorCondition("mine", class = "my_error"))
   steps <- list("5" = buy(A, 90), "7" = mine)
