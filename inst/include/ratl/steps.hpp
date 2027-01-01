@@ -10,9 +10,6 @@
 
 #include <Rcpp.h>
 
-#include <pwd.h>
-#include <unistd.h>
-
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -166,18 +163,13 @@ inline std::unordered_map<std::string, atl::InstrumentId> ids_of(const atl::live
   return ids;
 }
 
-/** @brief The runs' lock folder, pyatl's too, in the home the account database names for this user; not made here. */
+/** @brief The runs' lock folder, the same as pyatl's; not made here. */
 inline std::filesystem::path lock_folder() {
-  passwd entry{};
-  passwd* user = nullptr;
-  std::vector<char> text(16384);
-  if (
-    ::getpwuid_r(::geteuid(), &entry, text.data(), text.size(), &user) != 0 || user == nullptr ||
-    user->pw_dir == nullptr || user->pw_dir[0] != '/'
-  ) {
-    throw std::runtime_error("the account database names no absolute home folder for this user");
+  const auto folder = atl::network::user_folder("XDG_STATE_HOME", ".local/state", "pyatl");
+  if (!folder) {
+    throw std::runtime_error("no absolute home folder is set for this user");
   }
-  return std::filesystem::path(user->pw_dir) / ".local/state/pyatl";
+  return *folder;
 }
 
 /** @brief The lock folder a run asked for, else `lock_folder()`. */

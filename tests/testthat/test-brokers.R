@@ -295,13 +295,6 @@ test_that("one run at a time trades at a broker, whatever the journal", {
   expect_error(start("kis"), "journal")
 })
 
-test_that("the lock is where the account database says", {
-  folder <- lock_folder()
-  expect_match(folder, "^/.*/\\.local/state/pyatl$")
-  withr::local_envvar(HOME = tempdir(), XDG_STATE_HOME = tempdir())
-  expect_identical(lock_folder(), folder)
-})
-
 test_that("a journal belongs to an account", {
   logins <- local_logins()
   logins[["kis/real"]] <- kis_real
