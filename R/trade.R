@@ -221,6 +221,9 @@ trade <- function(
   check_string(journal, "journal")
   check_string(interval, "interval")
   path <- path.expand(journal)
+  if (.Platform$OS.type == "windows") {
+    path <- enc2utf8(path) # elsewhere, a journal keeps the bytes of its name
+  }
   exact <- given(
     limit_offset = limit_offset,
     cash = cash,
