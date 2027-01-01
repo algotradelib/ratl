@@ -181,9 +181,9 @@ inline std::filesystem::path lock_folder_of(const BrokerRun& asked) {
 class RunLock {
 public:
   RunLock(const std::filesystem::path& folder, const std::string& name)
-  : lock_((folder.lexically_normal() / (name + ".lock")).string()) {
+  : lock_(folder.lexically_normal() / (name + ".lock")) {
     if (const int error = atl::network::make_private_folders(folder)) {
-      throw std::runtime_error("the folder " + folder.string() + " could not be made: " + std::strerror(error));
+      throw std::runtime_error("the folder " + atl::path_text(folder) + " could not be made: " + std::strerror(error));
     }
     const auto never = [] {
       return false;
@@ -193,11 +193,11 @@ public:
       throw std::runtime_error("another ratl or pyatl run trades at " + name);
     }
     if (taken == Lock::Outcome::NOT_SINGLE) {
-      throw std::runtime_error("the lock " + lock_.path() + " is not a regular file with one name");
+      throw std::runtime_error("the lock " + atl::path_text(lock_.path()) + " is not a regular file with one name");
     }
     if (taken != Lock::Outcome::HELD) {
       throw std::runtime_error(
-        "the lock " + lock_.path() + " could not be taken: " + std::strerror(lock_.error_number())
+        "the lock " + atl::path_text(lock_.path()) + " could not be taken: " + std::strerror(lock_.error_number())
       );
     }
   }
