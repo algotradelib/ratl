@@ -5,7 +5,7 @@
 #' What is typed is not shown, and nothing is sent to the broker.
 #' A stored login is replaced.
 #'
-#' It needs an R session you type in, and Linux or macOS.
+#' It needs an R session you type in.
 #' On a Linux without a desktop, `options(keyring_backend = "file")` keeps the
 #' logins in an encrypted file.
 #' The login is stored as service `ratl` and user `<broker>/<env>`, such as
@@ -125,6 +125,7 @@ key_store <- function() {
 hides_input <- function() {
   terminal <- isatty(stdin())
   dialog <- !is.null(getOption("askpass")) ||
+    .Platform$OS.type == "windows" ||
     (!terminal && Sys.info()[["sysname"]] == "Darwin")
   turns_off <- function() {
     system("stty -echo && stty echo", ignore.stderr = TRUE) == 0

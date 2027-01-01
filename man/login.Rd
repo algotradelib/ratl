@@ -24,7 +24,7 @@ What is typed is not shown, and nothing is sent to the broker.
 A stored login is replaced.
 }
 \details{
-It needs an R session you type in, and Linux or macOS.
+It needs an R session you type in.
 On a Linux without a desktop, \code{options(keyring_backend = "file")} keeps the
 logins in an encrypted file.
 The login is stored as service \code{ratl} and user \verb{<broker>/<env>}, such as

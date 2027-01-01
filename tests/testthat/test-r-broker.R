@@ -1,5 +1,4 @@
 # The numbers of pyatl's tests/test_python_broker.py.
-skip_on_os("windows")
 
 none <- opened[NA]
 hours <- function(open, date = today, from = none, to = none) {

@@ -1,5 +1,4 @@
 # Nothing here reaches a broker: a run stops at its login, its lock or its journal.
-skip_on_os("windows")
 
 kis <- '{"app_key":"planted-key","app_secret":"planted-secret","demo":%s%s}'
 kis_real <- sprintf(kis, "false", "")
@@ -274,6 +273,7 @@ test_that("a KIS demo reads both logins from variables", {
 })
 
 test_that("one run at a time trades at a broker, whatever the journal", {
+  skip_on_os("windows")
   skip_if(!nzchar(Sys.which("perl")), "no perl to hold the lock")
   logins <- local_logins()
   logins[["kis/demo"]] <- kis_demo()

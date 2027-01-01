@@ -170,7 +170,6 @@ One ratl or pyatl run of a user trades at a broker and environment on a
 computer at a time.
 \item With \verb{cash =}, an order shown "accepted" may still need booking on the same
 journal, even when no order is open.
-\item Not available on Windows.
 }
 }
 \examples{
