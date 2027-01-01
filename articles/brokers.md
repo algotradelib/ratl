@@ -9,8 +9,7 @@ library(ratl)
 a strategy at one of algotradelib’s brokers as it does on the mock, with
 `broker =` and the symbols in place of the bars. **It places orders.**
 It runs until Ctrl-C, withdraws its own open orders, and returns once
-the broker shows them gone. Trading at a broker is available on Linux
-and macOS, not on Windows.
+the broker shows them gone.
 
 ## A login
 

@@ -221,8 +221,6 @@ At a broker:
 - With `cash =`, an order shown "accepted" may still need booking on the
   same journal, even when no order is open.
 
-- Not available on Windows.
-
 ## See also
 
 [`backtest()`](https://algotradelib.github.io/ratl/reference/backtest.md),

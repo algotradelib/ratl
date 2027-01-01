@@ -31,10 +31,10 @@ login(broker, env = NULL)
 
 ## Details
 
-It needs an R session you type in, and Linux or macOS. On a Linux
-without a desktop, `options(keyring_backend = "file")` keeps the logins
-in an encrypted file. The login is stored as service `ratl` and user
-`<broker>/<env>`, such as `kis/demo`.
+It needs an R session you type in. On a Linux without a desktop,
+`options(keyring_backend = "file")` keeps the logins in an encrypted
+file. The login is stored as service `ratl` and user `<broker>/<env>`,
+such as `kis/demo`.
 
 ## See also
 
