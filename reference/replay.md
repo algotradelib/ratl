@@ -14,7 +14,7 @@ replay(
   symbols,
   interval = "1d",
   stamp = "open",
-  cash = 1e+08,
+  cash = NULL,
   commission = 0,
   min_commission = 0,
   sell_tax = 0,
@@ -22,7 +22,9 @@ replay(
   scale = 4,
   shorts = FALSE,
   fill = "next-open",
-  periods_per_year = NULL
+  periods_per_year = NULL,
+  market = "us",
+  price_rule = NULL
 )
 ```
 
@@ -51,8 +53,8 @@ replay(
 
 - cash:
 
-  Starting cash, KRW. This and the costs are numbers, exact to 15
-  digits, or decimal text.
+  Starting cash; `NULL` is 100,000, or 100,000,000 on a market in KRW.
+  This and the costs are numbers, exact to 15 digits, or decimal text.
 
 - commission:
 
@@ -60,7 +62,7 @@ replay(
 
 - min_commission:
 
-  Minimum commission per fill, KRW.
+  Minimum commission per fill.
 
 - sell_tax:
 
@@ -68,7 +70,8 @@ replay(
 
 - slippage_ticks:
 
-  Price ticks against the order on each fill.
+  Price ticks against the order on each fill. They do nothing where the
+  market has none: see `price_rule`.
 
 - scale:
 
@@ -90,6 +93,20 @@ replay(
 
   Periods in a year for `annualized_sharpe`; `NULL` counts them from the
   equity curve.
+
+- market:
+
+  The market of every symbol: `"us"` (USD), `"kr"` (KRX stocks in KRW),
+  `"crypto"` (KRW) or `"crypto-usdt"` (USDT). It decides the currency,
+  the trading session, the default cash and the prices an order may
+  have: KRX's ticks on `"kr"`, any price on the others. Quantities are
+  whole numbers on each.
+
+- price_rule:
+
+  `"us-equity"` puts `"us"` on the US equity grid: \$0.01 from \$1,
+  \$0.0001 below. Limits are rounded onto it, and `slippage_ticks` steps
+  on it. `NULL` is the market's own.
 
 ## Value
 
@@ -131,7 +148,7 @@ bars <- data.frame(
 )
 hold <- strategy("Hold", on_bar = function(ctx, bar) ctx$target(bar$symbol, 10))
 
-run <- replay(hold(), symbols = "005930")
+run <- replay(hold(), symbols = "005930", market = "kr")
 run$feed(list("005930" = bars[1:2, ]))
 run$feed(list("005930" = bars[3:4, ]))
 run$finish()

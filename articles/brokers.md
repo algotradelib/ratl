@@ -107,9 +107,9 @@ frame of the others’ orders left on the symbols.
   above it.
 - A read at the start refused for the broker’s rate is tried twice more,
   as cmdatl does.
-- Access tokens and market calendars are kept where cmdatl keeps them
-  (`$XDG_CACHE_HOME/cmdatl`, else `~/.cache/cmdatl`), so ratl, pyatl and
-  cmdatl share one token per key.
+- Access tokens and market calendars are kept in the library’s folder
+  (`$XDG_CACHE_HOME/algotradelib`, else `~/.cache/algotradelib`), so
+  ratl, pyatl and cmdatl share one token per key.
 
 ## Brokers
 

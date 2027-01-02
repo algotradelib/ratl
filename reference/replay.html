@@ -61,7 +61,7 @@ goes. <code><a href="backtest.html">backtest()</a></code> is a replay fed once.<
 <span>  <span class="va">symbols</span>,</span>
 <span>  interval <span class="op">=</span> <span class="st">"1d"</span>,</span>
 <span>  stamp <span class="op">=</span> <span class="st">"open"</span>,</span>
-<span>  cash <span class="op">=</span> <span class="fl">1e+08</span>,</span>
+<span>  cash <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  commission <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  min_commission <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  sell_tax <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -69,7 +69,9 @@ goes. <code><a href="backtest.html">backtest()</a></code> is a replay fed once.<
 <span>  scale <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  shorts <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  fill <span class="op">=</span> <span class="st">"next-open"</span>,</span>
-<span>  periods_per_year <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  periods_per_year <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  market <span class="op">=</span> <span class="st">"us"</span>,</span>
+<span>  price_rule <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -99,7 +101,8 @@ end.</p></dd>
 
 
 <dt id="arg-cash">cash<a class="anchor" aria-label="anchor" href="#arg-cash"></a></dt>
-<dd><p>Starting cash, KRW.
+<dd><p>Starting cash; <code>NULL</code> is 100,000, or 100,000,000 on a market in
+KRW.
 This and the costs are numbers, exact to 15 digits, or decimal text.</p></dd>
 
 
@@ -108,7 +111,7 @@ This and the costs are numbers, exact to 15 digits, or decimal text.</p></dd>
 
 
 <dt id="arg-min-commission">min_commission<a class="anchor" aria-label="anchor" href="#arg-min-commission"></a></dt>
-<dd><p>Minimum commission per fill, KRW.</p></dd>
+<dd><p>Minimum commission per fill.</p></dd>
 
 
 <dt id="arg-sell-tax">sell_tax<a class="anchor" aria-label="anchor" href="#arg-sell-tax"></a></dt>
@@ -116,7 +119,8 @@ This and the costs are numbers, exact to 15 digits, or decimal text.</p></dd>
 
 
 <dt id="arg-slippage-ticks">slippage_ticks<a class="anchor" aria-label="anchor" href="#arg-slippage-ticks"></a></dt>
-<dd><p>Price ticks against the order on each fill.</p></dd>
+<dd><p>Price ticks against the order on each fill.
+They do nothing where the market has none: see <code>price_rule</code>.</p></dd>
 
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
@@ -138,6 +142,21 @@ which is optimistic.</p></dd>
 <dt id="arg-periods-per-year">periods_per_year<a class="anchor" aria-label="anchor" href="#arg-periods-per-year"></a></dt>
 <dd><p>Periods in a year for <code>annualized_sharpe</code>; <code>NULL</code>
 counts them from the equity curve.</p></dd>
+
+
+<dt id="arg-market">market<a class="anchor" aria-label="anchor" href="#arg-market"></a></dt>
+<dd><p>The market of every symbol: <code>"us"</code> (USD), <code>"kr"</code> (KRX stocks in
+KRW), <code>"crypto"</code> (KRW) or <code>"crypto-usdt"</code> (USDT).
+It decides the currency, the trading session, the default cash and the
+prices an order may have: KRX's ticks on <code>"kr"</code>, any price on the others.
+Quantities are whole numbers on each.</p></dd>
+
+
+<dt id="arg-price-rule">price_rule<a class="anchor" aria-label="anchor" href="#arg-price-rule"></a></dt>
+<dd><p><code>"us-equity"</code> puts <code>"us"</code> on the US equity grid: $0.01 from
+$1, $0.0001 below.
+Limits are rounded onto it, and <code>slippage_ticks</code> steps on it.
+<code>NULL</code> is the market's own.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -174,7 +193,7 @@ nothing. After an error in a handler the replay cannot go on.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">hold</span> <span class="op">&lt;-</span> <span class="fu"><a href="strategy.html">strategy</a></span><span class="op">(</span><span class="st">"Hold"</span>, on_bar <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">ctx</span>, <span class="va">bar</span><span class="op">)</span> <span class="va">ctx</span><span class="op">$</span><span class="fu">target</span><span class="op">(</span><span class="va">bar</span><span class="op">$</span><span class="va">symbol</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">run</span> <span class="op">&lt;-</span> <span class="fu">replay</span><span class="op">(</span><span class="fu">hold</span><span class="op">(</span><span class="op">)</span>, symbols <span class="op">=</span> <span class="st">"005930"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">run</span> <span class="op">&lt;-</span> <span class="fu">replay</span><span class="op">(</span><span class="fu">hold</span><span class="op">(</span><span class="op">)</span>, symbols <span class="op">=</span> <span class="st">"005930"</span>, market <span class="op">=</span> <span class="st">"kr"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">run</span><span class="op">$</span><span class="fu">feed</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"005930"</span> <span class="op">=</span> <span class="va">bars</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">run</span><span class="op">$</span><span class="fu">feed</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"005930"</span> <span class="op">=</span> <span class="va">bars</span><span class="op">[</span><span class="fl">3</span><span class="op">:</span><span class="fl">4</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">run</span><span class="op">$</span><span class="fu">finish</span><span class="op">(</span><span class="op">)</span></span></span>

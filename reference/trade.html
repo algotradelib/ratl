@@ -78,7 +78,9 @@ and positions are kept.</p>
 <span>  max_order_value <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_position <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_gross_exposure <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  max_orders_per_minute <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  max_orders_per_minute <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  market <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  price_rule <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -131,9 +133,9 @@ targets and orders on them are not sent.</p></dd>
 At a broker, one it gives bars for, from <code>"1m"</code> to <code>"4h"</code> or <code>"1d"</code>.</p></dd>
 
 
-<dt id="arg-stamp-slippage-ticks-scale">stamp, slippage_ticks, scale<a class="anchor" aria-label="anchor" href="#arg-stamp-slippage-ticks-scale"></a></dt>
-<dd><p>As for <code><a href="backtest.html">backtest()</a></code>, whose defaults hold;
-the mock only.</p></dd>
+<dt id="arg-stamp-slippage-ticks-scale-market-price-rule">stamp, slippage_ticks, scale, market, price_rule<a class="anchor" aria-label="anchor" href="#arg-stamp-slippage-ticks-scale-market-price-rule"></a></dt>
+<dd><p>As for <code><a href="backtest.html">backtest()</a></code>, whose
+defaults hold; the mock only.</p></dd>
 
 
 <dt id="arg-cash-commission-min-commission-sell-tax">cash, commission, min_commission, sell_tax<a class="anchor" aria-label="anchor" href="#arg-cash-commission-min-commission-sell-tax"></a></dt>
@@ -189,7 +191,7 @@ such as a buy above the cash left, or a target <code>limit_offset</code> could n
 price. An order asked for again at the next bar counts again.</p></dd>
 
 <dt><code>cash</code></dt>
-<dd><p>The cash at the end, KRW.
+<dd><p>The cash at the end.
 At a broker, with <code>cash =</code>, the run's cash as last booked; else <code>NULL</code>.</p></dd>
 
 <dt><code>positions</code></dt>
@@ -203,6 +205,9 @@ own resting on its symbols at the end, which it left: <code>symbol</code>, <code
 
 <dt><code>journal</code></dt>
 <dd><p>The path of the journal.</p></dd>
+
+<dt><code>currency</code></dt>
+<dd><p>The run's currency, its market's.</p></dd>
 
 
 </dl></div>
@@ -278,7 +283,8 @@ journal, even when no order is open.</p></li>
 <span class="r-in"><span>  <span class="fu">hold</span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"005930"</span> <span class="op">=</span> <span class="va">bars</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  journal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".jsonl"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  commission <span class="op">=</span> <span class="fl">0.00015</span></span></span>
+<span class="r-in"><span>  commission <span class="op">=</span> <span class="fl">0.00015</span>,</span></span>
+<span class="r-in"><span>  market <span class="op">=</span> <span class="st">"kr"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">result</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;ratl_trade&gt;</span>

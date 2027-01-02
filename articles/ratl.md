@@ -56,7 +56,8 @@ result <- backtest(
   crossover(),
   list("005930" = bars),
   commission = 0.00015,
-  sell_tax = 0.002
+  sell_tax = 0.002,
+  market = "kr"
 )
 result
 #> <ratl_backtest>
@@ -117,7 +118,8 @@ run <- replay(
   crossover(),
   symbols = "005930",
   commission = 0.00015,
-  sell_tax = 0.002
+  sell_tax = 0.002,
+  market = "kr"
 )
 for (quarter in split(bars, quarters(bars$time))) {
   run$feed(list("005930" = quarter))

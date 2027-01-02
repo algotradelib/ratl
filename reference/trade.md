@@ -27,7 +27,9 @@ trade(
   max_order_value = NULL,
   max_position = NULL,
   max_gross_exposure = NULL,
-  max_orders_per_minute = NULL
+  max_orders_per_minute = NULL,
+  market = NULL,
+  price_rule = NULL
 )
 ```
 
@@ -82,7 +84,7 @@ trade(
   `"1d"` on the mock. At a broker, one it gives bars for, from `"1m"` to
   `"4h"` or `"1d"`.
 
-- stamp, slippage_ticks, scale:
+- stamp, slippage_ticks, scale, market, price_rule:
 
   As for
   [`backtest()`](https://algotradelib.github.io/ratl/reference/backtest.md),
@@ -146,8 +148,8 @@ market's clock.
 
 - `cash`:
 
-  The cash at the end, KRW. At a broker, with `cash =`, the run's cash
-  as last booked; else `NULL`.
+  The cash at the end. At a broker, with `cash =`, the run's cash as
+  last booked; else `NULL`.
 
 - `positions`:
 
@@ -163,6 +165,10 @@ market's clock.
 - `journal`:
 
   The path of the journal.
+
+- `currency`:
+
+  The run's currency, its market's.
 
 ## Details
 
@@ -244,7 +250,8 @@ result <- trade(
   hold(),
   list("005930" = bars),
   journal = tempfile(fileext = ".jsonl"),
-  commission = 0.00015
+  commission = 0.00015,
+  market = "kr"
 )
 result
 #> <ratl_trade>

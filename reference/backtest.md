@@ -1,7 +1,7 @@
 # Backtest a strategy
 
 Replays `data` through a strategy, bar by bar, and reports what it
-traded and earned. Every symbol is a KRX stock in KRW.
+traded and earned.
 
 ## Usage
 
@@ -11,7 +11,7 @@ backtest(
   data,
   interval = "1d",
   stamp = "open",
-  cash = 1e+08,
+  cash = NULL,
   commission = 0,
   min_commission = 0,
   sell_tax = 0,
@@ -19,7 +19,9 @@ backtest(
   scale = 4,
   shorts = FALSE,
   fill = "next-open",
-  periods_per_year = NULL
+  periods_per_year = NULL,
+  market = "us",
+  price_rule = NULL
 )
 ```
 
@@ -53,8 +55,8 @@ backtest(
 
 - cash:
 
-  Starting cash, KRW. This and the costs are numbers, exact to 15
-  digits, or decimal text.
+  Starting cash; `NULL` is 100,000, or 100,000,000 on a market in KRW.
+  This and the costs are numbers, exact to 15 digits, or decimal text.
 
 - commission:
 
@@ -62,7 +64,7 @@ backtest(
 
 - min_commission:
 
-  Minimum commission per fill, KRW.
+  Minimum commission per fill.
 
 - sell_tax:
 
@@ -70,7 +72,8 @@ backtest(
 
 - slippage_ticks:
 
-  Price ticks against the order on each fill.
+  Price ticks against the order on each fill. They do nothing where the
+  market has none: see `price_rule`.
 
 - scale:
 
@@ -92,6 +95,20 @@ backtest(
 
   Periods in a year for `annualized_sharpe`; `NULL` counts them from the
   equity curve.
+
+- market:
+
+  The market of every symbol: `"us"` (USD), `"kr"` (KRX stocks in KRW),
+  `"crypto"` (KRW) or `"crypto-usdt"` (USDT). It decides the currency,
+  the trading session, the default cash and the prices an order may
+  have: KRX's ticks on `"kr"`, any price on the others. Quantities are
+  whole numbers on each.
+
+- price_rule:
+
+  `"us-equity"` puts `"us"` on the US equity grid: \$0.01 from \$1,
+  \$0.0001 below. Limits are rounded onto it, and `slippage_ticks` steps
+  on it. `NULL` is the market's own.
 
 ## Value
 
@@ -140,7 +157,7 @@ A list of class `ratl_backtest`. A time is the end of a bar's period,
 
 - `commission_paid`, `tax_paid`, `slippage_paid`:
 
-  Costs, KRW.
+  Costs.
 
 - `rejected`:
 
@@ -190,6 +207,10 @@ A list of class `ratl_backtest`. A time is the end of a bar's period,
   Always `TRUE`: fills are not capped by the volume, the bars' exchange
   is not known, every share held can be sold, and cash settles at once.
 
+- `currency`:
+
+  The currency of every amount, the market's.
+
 ## Details
 
 An error in the strategy reaches the caller as it is.
@@ -226,7 +247,8 @@ momentum$on_bar <- function(ctx, bar) {
 result <- backtest(
   momentum(quantity = 1000),
   list("005930" = bars),
-  commission = 0.00015
+  commission = 0.00015,
+  market = "kr"
 )
 result
 #> <ratl_backtest>

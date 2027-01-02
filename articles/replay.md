@@ -77,7 +77,7 @@ Each window is its own run, with a new strategy.
 starts <- seq(1, length(days) - 119, by = 60)
 windows <- lapply(starts, function(start) {
   window <- lapply(data, function(bars) bars[start:(start + 119), ])
-  result <- backtest(reversal(), window)
+  result <- backtest(reversal(), window, market = "kr")
   data.frame(
     start = days[start],
     total_return = result$total_return,
@@ -125,7 +125,9 @@ bootstrap_path <- function(data, block) {
   })
 }
 
-sharpe <- replicate(50, backtest(reversal(), bootstrap_path(data, 20))$sharpe)
+sharpe <- replicate(50, {
+  backtest(reversal(), bootstrap_path(data, 20), market = "kr")$sharpe
+})
 quantile(sharpe, c(0.05, 0.5, 0.95))
 #>            5%           50%           95% 
 #> -0.0669950896 -0.0003415054  0.0629258726
@@ -143,7 +145,7 @@ takes each block as it comes. `feed_bars()` takes one table with a
 path <- do.call(rbind, bootstrap_path(data, 20))
 path <- path[order(path$time, path$symbol), ]
 
-run <- replay(reversal(), names(data))
+run <- replay(reversal(), names(data), market = "kr")
 for (month in split(path, format(path$time, "%Y-%m"))) {
   run$feed_bars(month)
 }

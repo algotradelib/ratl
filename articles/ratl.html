@@ -127,7 +127,8 @@ mean:</p>
 <span>  <span class="fu">crossover</span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"005930"</span> <span class="op">=</span> <span class="va">bars</span><span class="op">)</span>,</span>
 <span>  commission <span class="op">=</span> <span class="fl">0.00015</span>,</span>
-<span>  sell_tax <span class="op">=</span> <span class="fl">0.002</span></span>
+<span>  sell_tax <span class="op">=</span> <span class="fl">0.002</span>,</span>
+<span>  market <span class="op">=</span> <span class="st">"kr"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">result</span></span>
 <span><span class="co">#&gt; &lt;ratl_backtest&gt;</span></span>
@@ -175,7 +176,8 @@ finished once.</p>
 <span>  <span class="fu">crossover</span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  symbols <span class="op">=</span> <span class="st">"005930"</span>,</span>
 <span>  commission <span class="op">=</span> <span class="fl">0.00015</span>,</span>
-<span>  sell_tax <span class="op">=</span> <span class="fl">0.002</span></span>
+<span>  sell_tax <span class="op">=</span> <span class="fl">0.002</span>,</span>
+<span>  market <span class="op">=</span> <span class="st">"kr"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">quarter</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">bars</span>, <span class="fu"><a href="https://rdrr.io/r/base/weekday.POSIXt.html" class="external-link">quarters</a></span><span class="op">(</span><span class="va">bars</span><span class="op">$</span><span class="va">time</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">run</span><span class="op">$</span><span class="fu">feed</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"005930"</span> <span class="op">=</span> <span class="va">quarter</span><span class="op">)</span><span class="op">)</span></span>
