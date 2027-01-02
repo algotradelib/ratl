@@ -70,11 +70,10 @@ inline Rcpp::List to_list(const TradeResult& r) {
 /** What a live run takes from R, and the run's first R error, interrupt or other jump. */
 class LiveRun : public Package {
 public:
+  static constexpr const char* cache_folder = "ratl";
   /** pyatl's, so that one account has one run, whichever language started it. */
   static constexpr const char* lock_folder = "pyatl";
   static constexpr const char* lock_holders = "ratl or pyatl";
-  /** cmdatl's, so that one key has one token on the computer. */
-  static constexpr const char* cache_folder = "cmdatl";
   static constexpr const char* stopped_by = "stopped";
   static constexpr const char* login_function = "login";
 
